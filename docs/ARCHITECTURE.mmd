@@ -1,0 +1,21 @@
+flowchart TD
+  U[ผู้ใช้ / เภสัชกร] --> UI[Web UI: Device + Checklist + Report]
+  UI --> D[Device Selection]
+  D --> CFG[DEVICE_CONFIGS: MDI / DPI / SMI / Nebulizer]
+  CFG --> ID[Device Identification Skill]
+  ID --> REF[Reference Matching Skill]
+  REF --> G{Exact reference verified?}
+  G -- No --> DEMO[Educational Demo Placeholder only]
+  G -- Yes --> REFOK[Reference record for future governed workflow]
+  DEMO --> AS[Technique Assessment Skill]
+  REFOK --> AS
+  AS --> CT[Device-specific Checklist Tool]
+  CT --> OBS[Assessor-entered observations]
+  OBS --> ERR[Incorrect / Not observed separation]
+  ERR --> CO[Coaching & Teach-back Skill]
+  CO --> EDU[Patient Education Content Tool]
+  EDU --> RE[Reassessment input]
+  RE --> RP[Report Generation Skill]
+  RP --> OUT[Report: Initial + Reassessment + Limitations]
+  REF --> RT[Inhaler Reference Library Tool]
+  RT -. current prototype: manual metadata only .-> G

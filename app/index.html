@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123d39">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>InhalerCoach Multi-Device | Educational Prototype</title>
+  <link rel="stylesheet" href="./styles.css?v=2.0.3">
+  <script src="./core.js?v=2.0.3" defer></script>
+  <script src="./app.js?v=2.0.3" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#top" aria-label="InhalerCoach home">
+        <span class="brand-mark">IC</span>
+        <span><strong>InhalerCoach</strong><small>MULTI-DEVICE ASSISTANT</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="เมนูหลัก">
+        <a class="nav-link active" href="#overview"><span>◫</span> ภาพรวม</a>
+        <a class="nav-link" href="#device"><span>▤</span> ข้อมูลอุปกรณ์</a>
+        <a class="nav-link" href="#assessment"><span>☑</span> ประเมินเทคนิค</a>
+        <a class="nav-link" href="#coaching"><span>✧</span> คำแนะนำ</a>
+        <a class="nav-link" href="#report"><span>▧</span> รายงานผล</a>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Pharmacist-in-the-loop</strong>
+        <p>เภสัชกรเป็นผู้สังเกต บันทึกผล และตรวจทานข้อมูลทุกขั้นตอน</p>
+      </div>
+      <div class="sidebar-foot"><span class="dot"></span> Local educational prototype <span class="version">v2.0</span></div>
+    </aside>
+
+    <main class="main-content" id="top">
+      <header class="topbar">
+        <div class="crumb">Workspace <span>/</span> Multi-device assessment</div>
+        <div class="top-actions"><span class="local-tag">ข้อมูลอยู่ในเครื่อง</span><span class="demo-tag">DEMO MODE</span></div>
+      </header>
+
+      <section class="hero" id="overview">
+        <div>
+          <p class="eyebrow">PHARMACY COUNSELING SUPPORT</p>
+          <h1>Inhaler Device Technique Assessment</h1>
+          <p class="hero-sub">ผู้ช่วยเภสัชกรในการประเมินและฝึกทักษะการใช้อุปกรณ์นำส่งยาทางการหายใจ 4 ประเภท</p>
+        </div>
+        <div class="hero-state"><span class="dot"></span> ระบบเดโมพร้อมใช้งาน</div>
+      </section>
+
+      <section class="notice notice-demo" aria-label="ข้อจำกัดของระบบ">
+        <strong>Educational Demo Mode เท่านั้น</strong>
+        <p>Checklist ทั้งหมดเป็น Placeholder เพื่อทดสอบหน้าจอและ Workflow ไม่ใช่คำแนะนำเฉพาะผลิตภัณฑ์หรือเกณฑ์ที่ผ่านการรับรองทางคลินิก ระบบไม่ได้ประเมินจากกล้องหรือไมโครโฟน</p>
+      </section>
+
+      <section class="stats-grid" aria-label="สรุปผลการประเมิน">
+        <article class="stat-card"><span>รายการประเมิน</span><strong id="statTotal">8</strong><small>Checklist items</small></article>
+        <article class="stat-card stat-good"><span>ทำได้ถูกต้อง</span><strong id="statCorrect">0</strong><small>Correct</small></article>
+        <article class="stat-card stat-warn"><span>ต้องทบทวน</span><strong id="statIncorrect">0</strong><small>Incorrect</small></article>
+        <article class="stat-card stat-muted"><span>ยังไม่ได้สังเกต</span><strong id="statNotObserved">0</strong><small>Not observed</small></article>
+      </section>
+
+      <div class="content-grid">
+        <div class="primary-column">
+          <section class="panel" id="device">
+            <div class="section-heading">
+              <div><p class="step-label">STEP 01 · DEVICE & REFERENCE</p><h2>ข้อมูลอุปกรณ์และเอกสารอ้างอิง</h2><p class="muted">เลือกประเภทอุปกรณ์ก่อน ระบบจะแสดง Checklist ของประเภทนั้นโดยเฉพาะ</p></div>
+              <span class="section-icon">▤</span>
+            </div>
+            <div class="form-grid">
+              <label>รหัสกรณีศึกษา<input id="caseId" type="text" placeholder="เช่น DEMO-MDI-001" autocomplete="off"></label>
+              <label>ประเภทอุปกรณ์ (Device Type)
+                <select id="deviceType">
+                  <option value="MDI">MDI — Metered-Dose Inhaler</option>
+                  <option value="DPI">DPI — Dry Powder Inhaler</option>
+                  <option value="SMI">SMI — Soft Mist Inhaler</option>
+                  <option value="NEBULIZER">Nebulizer — เครื่องพ่นละอองยา</option>
+                </select>
+              </label>
+              <label>ชนิดย่อย / กลไก (Subtype)<select id="deviceSubtype"></select></label>
+              <label>ชื่อผลิตภัณฑ์<input id="productName" type="text" placeholder="ชื่อผลิตภัณฑ์ หรือ Demo MDI" autocomplete="off"></label>
+              <label>ผู้ผลิต (Manufacturer)<input id="manufacturer" type="text" placeholder="ระบุผู้ผลิต หรือไม่ระบุ" autocomplete="off"></label>
+              <label>รุ่นอุปกรณ์ (Device Model)<input id="deviceModel" type="text" placeholder="ระบุรุ่นตามฉลาก" autocomplete="off"></label>
+            </div>
+            <div class="reference-fields">
+              <div class="reference-title"><strong>เอกสารอ้างอิง (กรอกด้วยตนเอง)</strong><span class="status-pill warning" id="referenceBadge">Reference Missing</span></div>
+              <div class="form-grid reference-grid">
+                <label>ชื่อเอกสาร<input id="referenceTitle" type="text" placeholder="ชื่อคู่มือหรือเอกสารกำกับยา"></label>
+                <label>แหล่งที่มา / ผู้เผยแพร่<input id="referenceSource" type="text" placeholder="ผู้ผลิตหรือหน่วยงาน"></label>
+                <label>เวอร์ชัน / วันที่<input id="referenceVersion" type="text" placeholder="เวอร์ชันหรือวันที่เอกสาร"></label>
+              </div>
+              <p class="field-help">การกรอกชื่อเอกสารเป็นเพียงการบันทึกข้อมูล ไม่ได้ยืนยันว่าเอกสารตรงรุ่นหรือมีความถูกต้องโดยอัตโนมัติ</p>
+            </div>
+            <div class="verification-row">
+              <label class="checkline"><input id="pharmacistVerified" type="checkbox"><span>เภสัชกรตรวจสอบตัวตนอุปกรณ์และข้อมูลจากฉลากแล้ว (Demo record)</span></label>
+              <label class="checkline"><input id="referenceVerified" type="checkbox"><span>เภสัชกรตรวจสอบว่าเอกสารอ้างอิงตรงกับอุปกรณ์แล้ว (Demo record)</span></label>
+              <label class="checkline"><input id="referenceMismatch" type="checkbox"><span>พบความไม่ตรงกันของเอกสารอ้างอิงกับประเภท/รุ่นอุปกรณ์ (Reference Mismatch)</span></label>
+            </div>
+            <div class="status-summary" id="deviceSummary" aria-live="polite">
+              <div><small>ข้อมูลที่ผู้ใช้กรอก</small><p id="enteredSummary">ยังไม่ได้ระบุข้อมูลกรณีศึกษา (สามารถกรอกเองหรือโหลด Demo)</p></div>
+              <div><small>สถานะที่บันทึก</small><p><span class="status-pill neutral" id="deviceBadge">ยังไม่ระบุอุปกรณ์</span> <span class="status-pill warning" id="referenceStatusBadge">Reference Missing</span></p></div>
+            </div>
+            <div class="button-row">
+              <button class="btn btn-primary" id="loadDemoBtn" type="button">✦ โหลด Use case ตัวอย่าง</button>
+              <button class="btn btn-secondary" id="resetBtn" type="button">เริ่มกรณีศึกษาใหม่</button>
+            </div>
+            <p class="field-help" id="deviceMessage" aria-live="polite">กรอกข้อมูลอุปกรณ์และบันทึกผลประเมินด้วยตนเอง หรือกดโหลด Demo เพื่อทดสอบ ระบบนี้ทำงานใน Educational Demo Mode เท่านั้น</p>
+          </section>
+
+          <section class="panel" id="assessment">
+            <div class="section-heading">
+              <div><p class="step-label">STEP 02 · TECHNIQUE ASSESSMENT</p><h2>แบบประเมินเทคนิคการใช้อุปกรณ์</h2><p class="muted" id="checklistSubtitle">Checklist แบบจำลองจะแตกต่างกันตามประเภทอุปกรณ์ที่เลือก</p></div>
+              <span class="section-icon">☑</span>
+            </div>
+            <div class="device-context" id="checklistBanner">เลือกประเภทอุปกรณ์แล้ว — สามารถกรอกผลสังเกตด้วยตนเอง หรือโหลด Use case ตัวอย่าง</div>
+            <div class="round-tabs" role="tablist" aria-label="รอบการประเมิน">
+              <button class="round-tab active" id="initialTab" type="button" role="tab" aria-selected="true">รอบแรก (Initial)</button>
+              <button class="round-tab" id="reassessmentTab" type="button" role="tab" aria-selected="false" disabled>ประเมินซ้ำ (Reassessment)</button>
+            </div>
+            <div id="initialChecklist" class="checklist-list"></div>
+            <div id="reassessmentPanel" class="hidden">
+              <div class="notice notice-info"><strong>รอบประเมินซ้ำ</strong><p>เลือกผลจากข้อมูลจำลองเพื่อทดสอบระบบ หรือกรอกผลที่ผู้ประเมินบันทึกไว้ในบริบทการศึกษา ห้ามใส่ข้อมูลผู้ป่วยจริง</p></div>
+              <div class="button-row compact">
+                <button class="btn btn-primary" id="loadSimulatedBtn" type="button">เติมผลประเมินซ้ำจำลอง</button>
+                <button class="btn btn-secondary" id="blankReassessmentBtn" type="button">เริ่มกรอกผลเอง (Demo)</button>
+              </div>
+              <p class="field-help" id="reassessmentSource">ยังไม่มีข้อมูลประเมินซ้ำ</p>
+              <div id="reassessmentChecklist" class="checklist-list"></div>
+            </div>
+            <div class="button-row assessment-actions">
+              <button class="btn btn-primary" id="analyzeInitialBtn" type="button">วิเคราะห์ผลรอบแรก</button>
+              <button class="btn btn-primary hidden" id="analyzeReassessmentBtn" type="button">วิเคราะห์ผลประเมินซ้ำ</button>
+            </div>
+            <div id="assessmentFeedback" class="feedback" aria-live="polite"></div>
+          </section>
+
+          <section class="panel" id="coaching">
+            <div class="section-heading">
+              <div><p class="step-label">STEP 03 · COACHING & TEACH-BACK</p><h2>คำแนะนำและการประเมินซ้ำ</h2><p class="muted">สรุปเฉพาะรายการที่บันทึกว่า Incorrect และแยก Not observed ออกจากข้อผิดพลาด</p></div>
+              <span class="section-icon">✧</span>
+            </div>
+            <div id="coachingOutput" class="empty-state">วิเคราะห์ผลรอบแรกก่อน เพื่อสร้างสรุปประเด็นที่ต้องทบทวน</div>
+            <div class="button-row"><button class="btn btn-secondary" id="generateCoachingBtn" type="button" disabled>สร้าง Coaching Summary</button><button class="btn btn-secondary" id="openReassessmentBtn" type="button" disabled>ไปที่การประเมินซ้ำ</button></div>
+          </section>
+
+          <section class="panel" id="report">
+            <div class="section-heading">
+              <div><p class="step-label">STEP 04 · REPORT GENERATION</p><h2>รายงานสรุปสำหรับเภสัชกร</h2><p class="muted">รายงานข้อมูลที่ป้อนใน Demo พร้อมระบุแหล่ง Checklist และข้อจำกัด</p></div>
+              <span class="section-icon">▧</span>
+            </div>
+            <div id="reportOutput" class="report-output empty-state">วิเคราะห์ Initial Assessment ก่อน จึงจะสร้างรายงานได้</div>
+            <div class="button-row report-actions">
+              <button class="btn btn-primary" id="generateReportBtn" type="button" disabled>สร้าง / อัปเดตรายงาน</button>
+              <button class="btn btn-secondary" id="copyReportBtn" type="button" disabled>คัดลอกรายงาน</button>
+              <button class="btn btn-secondary" id="downloadReportBtn" type="button" disabled>ดาวน์โหลด .txt</button>
+              <button class="btn btn-primary" id="printReportBtn" type="button" disabled>พิมพ์รายงาน</button>
+            </div>
+            <p class="field-help" id="reportMessage" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <aside class="secondary-column">
+          <section class="panel workflow-panel">
+            <div class="workflow-heading"><span class="section-icon">✧</span><div><strong>Agent Workflow</strong><small>ลำดับการทำงานของระบบ</small></div></div>
+            <ol class="workflow-list" id="workflowList">
+              <li><span class="workflow-number">01</span><div><strong>Device Identification</strong><small id="wf1">Pending</small></div></li>
+              <li><span class="workflow-number">02</span><div><strong>Reference Matching</strong><small id="wf2">Pending</small></div></li>
+              <li><span class="workflow-number">03</span><div><strong>Checklist Preparation</strong><small id="wf3">Pending</small></div></li>
+              <li><span class="workflow-number">04</span><div><strong>Technique Assessment</strong><small id="wf4">Pending</small></div></li>
+              <li><span class="workflow-number">05</span><div><strong>Coaching</strong><small id="wf5">Pending</small></div></li>
+              <li><span class="workflow-number">06</span><div><strong>Reassessment</strong><small id="wf6">Pending</small></div></li>
+              <li><span class="workflow-number">07</span><div><strong>Report Generation</strong><small id="wf7">Pending</small></div></li>
+            </ol>
+          </section>
+          <section class="panel safety-panel">
+            <div class="workflow-heading"><span class="safety-icon">!</span><div><strong>Safety guardrails</strong><small>ขอบเขตการใช้งาน</small></div></div>
+            <ul>
+              <li>ไม่วินิจฉัยโรคหรือปรับขนาดยา</li>
+              <li>ไม่สร้างคำแนะนำเฉพาะรุ่นเมื่อ Reference Missing</li>
+              <li>ไม่ใช้ Checklist ข้ามประเภทอุปกรณ์</li>
+              <li>ไม่อนุมานผลที่ไม่ได้สังเกต</li>
+              <li>ต้องให้เภสัชกรตรวจทานก่อนใช้จริง</li>
+            </ul>
+          </section>
+          <section class="panel device-legend">
+            <strong>อุปกรณ์ที่รองรับใน Demo</strong>
+            <div><span class="device-code">MDI</span> Metered-Dose Inhaler</div>
+            <div><span class="device-code">DPI</span> Dry Powder Inhaler</div>
+            <div><span class="device-code">SMI</span> Soft Mist Inhaler</div>
+            <div><span class="device-code">NEB</span> Nebulizer</div>
+            <p>แต่ละประเภทใช้รายการ Placeholder ของตนเองและต้องอ้างอิงคู่มือเฉพาะรุ่นเมื่อพัฒนาใช้งานจริง</p>
+          </section>
+        </aside>
+      </div>
+      <footer class="footer">InhalerCoach Multi-Device · Educational prototype for pharmacist-supervised learning · Local only</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
