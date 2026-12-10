@@ -74,20 +74,7 @@ fi
 
 if [[ -n "$PYTHON_BIN" ]]; then
   SERVER_NAME="Python 3"
-  "$PYTHON_BIN" -c '
-import functools, http.server, sys
-port, directory = int(sys.argv[1]), sys.argv[2]
-class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        super().end_headers()
-    def log_message(self, format, *args):
-        pass
-handler = functools.partial(NoCacheHandler, directory=directory)
-http.server.ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()
-' "$PORT" "$APP_DIR" >/dev/null 2>&1 &
+  "$PYTHON_BIN" -m http.server "$PORT" --bind 127.0.0.1 --directory "$APP_DIR" >/dev/null 2>&1 &
   SERVER_PID=$!
 else
   SERVER_NAME="Ruby WEBrick"
@@ -95,18 +82,7 @@ else
     port = ARGV.shift.to_i
     root = ARGV.shift
     logger = WEBrick::Log.new($stderr, WEBrick::Log::WARN)
-    server = WEBrick::HTTPServer.new(
-      Port: port,
-      BindAddress: "127.0.0.1",
-      DocumentRoot: root,
-      AccessLog: [],
-      Logger: logger,
-      RequestCallback: proc { |_req, res|
-        res["Cache-Control"] = "no-store, no-cache, must-revalidate"
-        res["Pragma"] = "no-cache"
-        res["Expires"] = "0"
-      }
-    )
+    server = WEBrick::HTTPServer.new(Port: port, BindAddress: "127.0.0.1", DocumentRoot: root, AccessLog: [], Logger: logger)
     trap("INT") { server.shutdown }
     trap("TERM") { server.shutdown }
     server.start

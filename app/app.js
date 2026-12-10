@@ -8,10 +8,8 @@
     deviceType: 'MDI',
     caseId: '', productName: '', manufacturer: '', model: '', subtype: '',
     referenceTitle: '', referenceSource: '', referenceVersion: '',
-    pharmacistVerified: false, referenceVerified: false, referenceMismatch: false,
-    referenceStatus: Core.REFERENCE_STATUS.MISSING,
-    demoLoaded: false, entryMode: 'manual',
-    initialSource: 'Manual Demo Entry — User/Assessor Entered',
+    pharmacistVerified: false, referenceVerified: false,
+    referenceStatus: 'Reference Missing', demoLoaded: false,
     initialResults: {}, reassessmentResults: {},
     initialAnalyzed: false, coachingGenerated: false,
     reassessmentLoaded: false, reassessmentAnalyzed: false,
@@ -19,8 +17,16 @@
     activeRound: 'initial'
   };
 
+  const labels = {
+    correct: 'ถูกต้อง (Correct)',
+    incorrect: 'ไม่ถูกต้อง (Incorrect)',
+    not_observed: 'ไม่ได้สังเกต (Not observed)'
+  };
+
   function escapeHtml(value) {
-    return Core.escapeHtml(value);
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
   }
 
   function toast(message) {
@@ -33,7 +39,7 @@
 
   function config() { return Core.getDeviceConfig(state.deviceType); }
 
-  function readForm(changedId) {
+  function readForm() {
     state.caseId = $('caseId').value.trim();
     state.productName = $('productName').value.trim();
     state.manufacturer = $('manufacturer').value.trim();
@@ -43,22 +49,14 @@
     state.referenceSource = $('referenceSource').value.trim();
     state.referenceVersion = $('referenceVersion').value.trim();
     state.pharmacistVerified = $('pharmacistVerified').checked;
-
-    if (changedId === 'referenceMismatch' && $('referenceMismatch').checked) {
-      $('referenceVerified').checked = false;
-    } else if (changedId === 'referenceVerified' && $('referenceVerified').checked) {
-      $('referenceMismatch').checked = false;
-    }
-
     state.referenceVerified = $('referenceVerified').checked;
-    state.referenceMismatch = $('referenceMismatch').checked;
-    const refInfo = Core.evaluateReferenceStatus(state);
-    state.referenceStatus = refInfo.status;
-    return refInfo;
+    const hasReferenceFields = Boolean(state.referenceTitle && state.referenceSource && state.referenceVersion);
+    state.referenceStatus = hasReferenceFields && state.referenceVerified
+      ? 'Manual reference entry — Demo only, not independently validated'
+      : 'Reference Missing / Not verified';
   }
 
   function writeForm() {
-    $('deviceType').value = state.deviceType;
     $('caseId').value = state.caseId;
     $('productName').value = state.productName;
     $('manufacturer').value = state.manufacturer;
@@ -69,19 +67,6 @@
     $('referenceVersion').value = state.referenceVersion;
     $('pharmacistVerified').checked = state.pharmacistVerified;
     $('referenceVerified').checked = state.referenceVerified;
-    $('referenceMismatch').checked = state.referenceMismatch;
-  }
-
-  function syncDeviceTypeFromDom() {
-    const domType = $('deviceType').value;
-    if (Core.getDeviceConfig(domType)) {
-      if (domType !== state.deviceType) {
-        state.deviceType = domType;
-        renderSubtypeOptions();
-      }
-    } else {
-      $('deviceType').value = state.deviceType;
-    }
   }
 
   function renderSubtypeOptions() {
@@ -109,8 +94,6 @@
     if (!Core.getDeviceConfig(type)) return;
     state.deviceType = type;
     state.demoLoaded = false;
-    state.entryMode = 'manual';
-    state.initialSource = 'Manual Demo Entry — User/Assessor Entered';
     state.caseId = '';
     state.productName = '';
     state.manufacturer = '';
@@ -120,8 +103,7 @@
     state.referenceVersion = '';
     state.pharmacistVerified = false;
     state.referenceVerified = false;
-    state.referenceMismatch = false;
-    state.referenceStatus = Core.REFERENCE_STATUS.MISSING;
+    state.referenceStatus = 'Reference Missing';
     resetAssessments();
     renderSubtypeOptions();
     writeForm();
@@ -130,17 +112,8 @@
   }
 
   function loadDemo() {
-    syncDeviceTypeFromDom();
-    resetAssessments();
-    const c = config();
     const demo = Core.createDemoCase(state.deviceType);
-    const cleanResults = {};
-    c.items.forEach(item => {
-      const status = Core.normalizeObservedValue(demo.initialResults[item.id]);
-      if (status) cleanResults[item.id] = status;
-    });
     Object.assign(state, {
-      deviceType: demo.deviceType,
       caseId: demo.caseId,
       productName: demo.productName,
       manufacturer: demo.manufacturer,
@@ -151,12 +124,9 @@
       referenceVersion: '',
       pharmacistVerified: false,
       referenceVerified: false,
-      referenceMismatch: false,
-      referenceStatus: Core.REFERENCE_STATUS.MISSING,
+      referenceStatus: 'Reference Missing',
       demoLoaded: true,
-      entryMode: 'demo',
-      initialSource: 'Educational Demo Mode — Simulated Preset',
-      initialResults: cleanResults,
+      initialResults: demo.initialResults,
       reassessmentResults: {},
       initialAnalyzed: false,
       coachingGenerated: false,
@@ -174,8 +144,6 @@
 
   function resetCase() {
     state.demoLoaded = false;
-    state.entryMode = 'manual';
-    state.initialSource = 'Manual Demo Entry — User/Assessor Entered';
     state.caseId = '';
     state.productName = '';
     state.manufacturer = '';
@@ -185,106 +153,77 @@
     state.referenceVersion = '';
     state.pharmacistVerified = false;
     state.referenceVerified = false;
-    state.referenceMismatch = false;
-    state.referenceStatus = Core.REFERENCE_STATUS.MISSING;
+    state.referenceStatus = 'Reference Missing';
     resetAssessments();
     writeForm();
     renderAll();
-    toast('เริ่มกรณีศึกษาใหม่แล้ว (Manual Demo Entry)');
+    toast('เริ่มกรณีศึกษาใหม่แล้ว');
   }
 
-  function renderStatusSummary(changedId) {
-    const refInfo = readForm(changedId);
+  function renderStatusSummary() {
+    readForm();
     const c = config();
-    const hasAnyDeviceField = Boolean(state.caseId || state.productName || state.manufacturer || state.model);
-    $('enteredSummary').textContent = hasAnyDeviceField
-      ? `${state.caseId || 'ไม่ระบุ Case ID'} · ${state.productName || 'ไม่ระบุชื่อ'} · ${c.code} · ${state.model || 'ไม่ระบุรุ่น'}`
-      : `เลือก ${c.code} แล้ว — กรอกข้อมูลหรือโหลด Demo เพื่อเริ่มประเมิน`;
-
-    let deviceBadgeText = 'ยังไม่ระบุข้อมูลอุปกรณ์';
-    let deviceBadgeClass = 'neutral';
-    if (state.entryMode === 'demo' || state.demoLoaded) {
-      deviceBadgeText = 'Demo Mode — ข้อมูลจำลอง';
-      deviceBadgeClass = 'warning';
-    } else if (state.productName && state.model && state.pharmacistVerified) {
-      deviceBadgeText = 'Manual Demo Entry — ตรวจฉลากแล้ว';
-      deviceBadgeClass = 'good';
-    } else if (hasAnyDeviceField) {
-      deviceBadgeText = 'Manual Demo Entry — ยังไม่ครบ/ยังไม่ยืนยัน';
-      deviceBadgeClass = 'warning';
-    }
-    $('deviceBadge').textContent = deviceBadgeText;
-    $('deviceBadge').className = `status-pill ${deviceBadgeClass}`;
-
-    $('referenceStatusBadge').textContent = refInfo.badgeText;
-    $('referenceStatusBadge').className = `status-pill ${refInfo.pillClass}`;
-    $('referenceBadge').textContent = refInfo.badgeText;
-    $('referenceBadge').className = `status-pill ${refInfo.pillClass}`;
-
-    if (state.entryMode === 'demo' || state.demoLoaded) {
-      $('deviceMessage').textContent = `โหลดกรณีจำลอง (${state.caseId}) แล้ว — ${refInfo.detail}`;
-    } else if (hasAnyDeviceField) {
-      $('deviceMessage').textContent = `Manual Demo Entry (${c.code}) — ${refInfo.detail}`;
-    } else {
-      $('deviceMessage').textContent = `กรอกข้อมูลอุปกรณ์และบันทึกผลประเมินด้วยตนเอง หรือกดโหลด Demo เพื่อทดสอบ (${refInfo.status})`;
-    }
+    $('enteredSummary').textContent = state.caseId
+      ? `${state.caseId} · ${state.productName || 'ไม่ระบุชื่อ'} · ${c.code} · ${state.model || 'ไม่ระบุรุ่น'}`
+      : 'ยังไม่ได้โหลดกรณีศึกษา';
+    $('deviceBadge').textContent = state.demoLoaded ? 'Device identified for demo only' : 'ยังไม่ยืนยันอุปกรณ์';
+    $('deviceBadge').className = `status-pill ${state.demoLoaded ? 'warning' : 'neutral'}`;
+    $('referenceStatusBadge').textContent = state.referenceStatus.includes('Manual reference') ? 'Manual entry — Demo only' : 'Reference Missing';
+    $('referenceStatusBadge').className = `status-pill ${state.referenceStatus.includes('Manual reference') ? 'warning' : 'warning'}`;
+    $('referenceBadge').textContent = $('referenceStatusBadge').textContent;
+    $('deviceMessage').textContent = state.demoLoaded
+      ? 'โหลดกรณีจำลองแล้ว ระบบใช้ Placeholder Checklist ของอุปกรณ์ที่เลือกเท่านั้น และยังไม่ใช่ Clinical Mode'
+      : 'เลือกอุปกรณ์และโหลด Demo เพื่อเริ่มทดสอบ ระบบนี้ทำงานใน Educational Demo Mode เท่านั้น';
   }
 
   function renderChecklist(containerId, results, items, round) {
     const container = $(containerId);
-    const safeResults = results || {};
-    container.innerHTML = '';
     container.innerHTML = items.map((item, index) => {
-      const selected = Core.normalizeObservedValue(safeResults[item.id]) || '';
-      return `<article class="check-item" data-item-id="${escapeHtml(item.id)}">
-        <div><h3>${index + 1}. ${escapeHtml(item.title)}</h3><p>${escapeHtml(item.note)}</p><small class="field-help">Item ID: ${escapeHtml(item.id)}</small></div>
+      const selected = results[item.id] || '';
+      return `<article class="check-item">
+        <div class="check-item-content"><h3>${index + 1}. ${escapeHtml(item.title)}</h3><p class="check-note">${escapeHtml(item.note)}</p>
+          <details class="check-details"><summary>ดูรายละเอียดเกณฑ์การประเมิน</summary>
+            <dl>
+              <div><dt>สิ่งที่ต้องประเมิน</dt><dd>${escapeHtml(item.observe || 'ตรวจสอบตามคู่มือของรุ่น')}</dd></div>
+              <div><dt>วิธีปฏิบัติที่ถูกต้อง</dt><dd>${escapeHtml(item.correctTechnique || 'อ้างอิงคู่มือของรุ่นที่ยืนยันแล้ว')}</dd></div>
+              <div><dt>ข้อผิดพลาดที่พบบ่อย</dt><dd>${escapeHtml(item.commonMistakes || 'พิจารณาจากคู่มือของรุ่น')}</dd></div>
+              <div><dt>เกณฑ์การประเมิน</dt><dd>${escapeHtml(item.criteria || 'ใช้ข้อมูลจากคู่มือของรุ่นที่ยืนยันแล้ว')}</dd></div>
+            </dl>
+          </details><small class="field-help">Item ID: ${escapeHtml(item.id)}</small></div>
         <label class="sr-only" for="${round}-${escapeHtml(item.id)}">ผลการสังเกต ${escapeHtml(item.title)}</label>
-        <select id="${round}-${escapeHtml(item.id)}" data-round="${round}" data-item-id="${escapeHtml(item.id)}" autocomplete="off" aria-label="ผลการสังเกต ${escapeHtml(item.title)}">
-          <option value="" ${selected === '' ? 'selected' : ''}>-- เลือกผลการสังเกต --</option>
+        <select id="${round}-${escapeHtml(item.id)}" data-round="${round}" data-item-id="${escapeHtml(item.id)}" aria-label="ผลการสังเกต ${escapeHtml(item.title)}">
+          <option value="">-- เลือกผลการสังเกต --</option>
           <option value="correct" ${selected === 'correct' ? 'selected' : ''}>Correct — ถูกต้อง</option>
           <option value="incorrect" ${selected === 'incorrect' ? 'selected' : ''}>Incorrect — ไม่ถูกต้อง</option>
           <option value="not_observed" ${selected === 'not_observed' ? 'selected' : ''}>Not observed — ไม่ได้สังเกต</option>
         </select>
       </article>`;
     }).join('');
-    items.forEach(item => {
-      const selectEl = $(`${round}-${item.id}`);
-      const expected = Core.normalizeObservedValue(safeResults[item.id]) || '';
-      if (selectEl) {
-        selectEl.value = expected;
-        selectEl.dataset.itemId = item.id;
-      }
-    });
-  }
-
-  function getCurrentStatsResults() {
-    if (state.activeRound === 'reassessment' && (state.reassessmentLoaded || state.reassessmentAnalyzed)) {
-      return state.reassessmentResults;
-    }
-    return state.initialResults;
   }
 
   function renderStats() {
     const c = config();
-    const results = getCurrentStatsResults();
+    const results = state.reassessmentAnalyzed ? state.reassessmentResults : state.initialResults;
     const counts = Core.countStatuses(results, c.items);
     $('statTotal').textContent = counts.total;
     $('statCorrect').textContent = counts.correct;
     $('statIncorrect').textContent = counts.incorrect;
-    $('statNotObserved').textContent = counts.notObserved;
+    $('statNotObserved').textContent = state.demoLoaded ? (counts.notObserved + counts.incomplete) : '—';
   }
 
   function workflowState(id, text, status) {
     const el = $(id);
-    if (!el) return;
     el.textContent = text;
     const li = el.closest('li');
     if (li) li.dataset.state = status || 'pending';
   }
 
   function renderWorkflow() {
-    const steps = Core.computeWorkflowStates(state, config());
-    steps.forEach(step => workflowState(step.id, step.text, step.state));
+    workflowState('wf1', state.demoLoaded ? 'Demo identified — not clinically verified' : 'Pending', state.demoLoaded ? 'warning' : 'pending');
+    workflowState('wf2', 'Reference Missing — Demo only', 'warning');
+    workflowState('wf3', state.initialAnalyzed ? 'Done — Initial analyzed' : state.demoLoaded ? 'Ready in Demo' : 'Pending', state.initialAnalyzed ? 'done' : state.demoLoaded ? 'active' : 'pending');
+    workflowState('wf4', state.coachingGenerated ? 'Done — Demo coaching prepared' : state.initialAnalyzed ? 'Available' : 'Pending', state.coachingGenerated ? 'done' : state.initialAnalyzed ? 'active' : 'pending');
+    workflowState('wf5', state.reportReady ? 'Done — Demo report generated' : state.initialAnalyzed ? 'Available' : 'Pending', state.reportReady ? 'done' : state.initialAnalyzed ? 'active' : 'pending');
   }
 
   function switchRound(round) {
@@ -302,7 +241,6 @@
     $('reassessmentPanel').classList.toggle('hidden', isInitial);
     $('analyzeInitialBtn').classList.toggle('hidden', !isInitial);
     $('analyzeReassessmentBtn').classList.toggle('hidden', isInitial);
-    renderStats();
   }
 
   function renderReassessment() {
@@ -341,9 +279,57 @@
     container.innerHTML = html;
   }
 
+  function statusText(value) { return labels[value] || 'ยังไม่มีข้อมูล'; }
+
   function makeReportText() {
-    const report = Core.buildReportData(state, config());
-    return Core.formatReportText(report);
+    const c = config();
+    const counts = Core.countStatuses(state.initialResults, c.items);
+    const reCounts = state.reassessmentAnalyzed ? Core.countStatuses(state.reassessmentResults, c.items) : null;
+    const lines = [
+      'INHALERCOACH MULTI-DEVICE — EDUCATIONAL DEMO REPORT',
+      'คำเตือน: ข้อมูลจำลองเพื่อการศึกษาเท่านั้น ไม่ใช่รายงานผู้ป่วยจริง',
+      '',
+      '1. ข้อมูลกรณีศึกษา',
+      `Case ID: ${state.caseId || 'ไม่ระบุ'}`,
+      `Device: ${c.label}`,
+      `Subtype: ${c.subtypes.find(x => x.value === state.subtype)?.label || state.subtype}`,
+      `Product: ${state.productName || 'ไม่ระบุ'}`,
+      `Manufacturer: ${state.manufacturer || 'ไม่ระบุ'}`,
+      `Model: ${state.model || 'ไม่ระบุ'}`,
+      `Reference status: ${state.referenceStatus}`,
+      'Checklist source: Device-specific Educational Placeholder',
+      '',
+      '2. Initial Assessment',
+      `Correct: ${counts.correct} | Incorrect: ${counts.incorrect} | Not observed: ${counts.notObserved} | Incomplete: ${counts.incomplete}`,
+      ...c.items.map((item, i) => `${i + 1}. ${item.title} [${item.id}]: ${statusText(state.initialResults[item.id])}`),
+      '',
+      '3. Coaching Summary',
+      ...Core.createCoachingPlan(state.initialResults, c.items).incorrect.map(x => `Incorrect — ${x.title}: ${x.message}`),
+      ...Core.createCoachingPlan(state.initialResults, c.items).notObserved.map(x => `Not observed — ${x.title}: ${x.message}`),
+      '',
+      '4. Reassessment'
+    ];
+    if (reCounts) {
+      lines.push(`Source: ${state.reassessmentSource}`);
+      lines.push(`Correct: ${reCounts.correct} | Incorrect: ${reCounts.incorrect} | Not observed: ${reCounts.notObserved}`);
+      lines.push('Pre/Post comparison:');
+      Core.compareResults(state.initialResults, state.reassessmentResults, c.items).forEach((row, i) => {
+        lines.push(`${i + 1}. ${row.title}: ${statusText(row.initial)} -> ${statusText(row.reassessment)}`);
+      });
+    } else {
+      lines.push('Status: Pending Reassessment — ยังไม่มีผลประเมินซ้ำ');
+    }
+    lines.push('', '5. ข้อจำกัด',
+      '- Educational Demo Mode เท่านั้น',
+      '- Checklist เป็น Placeholder ไม่ใช่ Checklist ทางคลินิกที่ผ่านการตรวจสอบ',
+      '- ไม่มีการเชื่อมต่อฐานข้อมูลยา/API/คู่มือผู้ผลิตภายนอก',
+      '- ระบบไม่ได้สังเกตผ่านกล้องหรือไมโครโฟน ผลมาจากข้อมูลที่ป้อน',
+      '- ไม่ใช่การวินิจฉัย การสั่งยา การปรับขนาดยา หรือการรับรองผลทางคลินิก',
+      '- ต้องให้เภสัชกรตรวจทานก่อนการนำไปใช้จริง',
+      '',
+      'หมายเหตุ: ผล Reassessment หากระบุว่า Simulated เป็นข้อมูลจำลอง ไม่ใช่การสังเกตผู้ป่วยจริง.'
+    );
+    return lines.join('\n');
   }
 
   function renderReport() {
@@ -357,19 +343,26 @@
       return;
     }
     const c = config();
-    const report = Core.buildReportData(state, c);
-    if (!report.valid) {
-      output.className = 'report-output';
-      output.innerHTML = Core.renderReportHtml(report);
-      state.reportReady = false;
-      state.reportText = Core.formatReportText(report);
-      ['generateReportBtn', 'copyReportBtn', 'downloadReportBtn', 'printReportBtn'].forEach(id => $(id).disabled = true);
-      return;
-    }
+    const counts = Core.countStatuses(state.initialResults, c.items);
+    const reCounts = state.reassessmentAnalyzed ? Core.countStatuses(state.reassessmentResults, c.items) : null;
+    const statusPill = state.reassessmentAnalyzed
+      ? `<span class="status-pill warning">${escapeHtml(state.reassessmentSource)}</span>`
+      : '<span class="status-pill warning">Pending Reassessment</span>';
+    const initialRows = c.items.map((item, i) => `<tr><td>${i + 1}. ${escapeHtml(item.title)}</td><td>${escapeHtml(statusText(state.initialResults[item.id]))}</td></tr>`).join('');
+    const comparison = state.reassessmentAnalyzed ? `<div class="report-section"><h4>6. Pre/Post Comparison — ${escapeHtml(state.reassessmentSource)}</h4><table class="report-table"><thead><tr><th>รายการ</th><th>Initial</th><th>Reassessment</th></tr></thead><tbody>${c.items.map(item => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(statusText(state.initialResults[item.id]))}</td><td>${escapeHtml(statusText(state.reassessmentResults[item.id]))}</td></tr>`).join('')}</tbody></table><p>ผลรอบสองเป็นข้อมูล Demo ไม่ใช่ผลสังเกตผู้ป่วยจริง</p></div>` : '';
+    const coaching = state.coachingGenerated ? Core.createCoachingPlan(state.initialResults, c.items) : { incorrect: [], notObserved: [] };
     output.className = 'report-output';
-    output.innerHTML = Core.renderReportHtml(report);
+    output.innerHTML = `
+      <div class="report-title"><div><h3>InhalerCoach — รายงานสรุปสำหรับเภสัชกร</h3><small>Case: ${escapeHtml(state.caseId)} · ${escapeHtml(c.label)}</small></div>${statusPill}</div>
+      <div class="report-section"><h4>1. Case Information</h4><p>โหมด: Educational Demo Mode · Product: ${escapeHtml(state.productName)} · Manufacturer: ${escapeHtml(state.manufacturer)} · Model: ${escapeHtml(state.model)} · Subtype: ${escapeHtml(c.subtypes.find(x => x.value === state.subtype)?.label || state.subtype)}</p></div>
+      <div class="report-section"><h4>2. Device and Reference Status</h4><p>Device identification: Demo only / not clinically verified</p><p>Reference: ${escapeHtml(state.referenceStatus)}</p><p>Checklist: Device-specific Educational Placeholder — ไม่ใช่ Checklist ทางคลินิก</p></div>
+      <div class="report-section"><h4>3. Initial Assessment</h4><p>Correct: <strong>${counts.correct}</strong> · Incorrect: <strong>${counts.incorrect}</strong> · Not observed: <strong>${counts.notObserved}</strong> · Incomplete: <strong>${counts.incomplete}</strong></p><table class="report-table"><thead><tr><th>รายการประเมิน</th><th>ผลรอบแรก</th></tr></thead><tbody>${initialRows}</tbody></table></div>
+      <div class="report-section"><h4>4. Coaching Summary</h4>${coaching.incorrect.length ? coaching.incorrect.map(x => `<p>Incorrect — <strong>${escapeHtml(x.title)}</strong>: ให้เภสัชกรทบทวนคู่มือเฉพาะรุ่นและจัดการสาธิตในการเรียนรู้</p>`).join('') : '<p>ยังไม่ได้สร้าง Coaching Summary หรือไม่มีรายการ Incorrect</p>'}${coaching.notObserved.map(x => `<p>Not observed — <strong>${escapeHtml(x.title)}</strong>: ต้องสังเกตและบันทึกเพิ่มเติม ไม่จัดเป็นข้อผิดพลาด</p>`).join('')}</div>
+      <div class="report-section"><h4>5. Reassessment Status</h4><p>${reCounts ? 'มีข้อมูลประเมินซ้ำในโหมด Demo' : 'Pending Reassessment — ยังไม่มีผลประเมินซ้ำ'}</p>${reCounts ? `<p>Correct: ${reCounts.correct} · Incorrect: ${reCounts.incorrect} · Not observed: ${reCounts.notObserved}</p>` : ''}</div>
+      ${comparison}
+      <div class="report-section"><h4>${state.reassessmentAnalyzed ? '7' : '6'}. Report Limitations</h4><ul><li>Educational Demo Mode เท่านั้น ข้อมูลเป็นข้อมูลจำลอง</li><li>Checklist เป็น Placeholder แยกตามอุปกรณ์ ไม่ใช่เกณฑ์เฉพาะผลิตภัณฑ์ที่ผ่านการรับรอง</li><li>Reference Missing: ไม่มีการเชื่อมต่อฐานข้อมูลภายนอก</li><li>ระบบไม่ได้สังเกตผ่านกล้องหรือไมโครโฟน</li><li>ไม่ใช่การวินิจฉัย การสั่งยา การปรับขนาดยา หรือการรับรองผลทางคลินิก</li><li>ต้องให้เภสัชกรตรวจทานก่อนการนำไปใช้จริง</li></ul></div>`;
     state.reportReady = true;
-    state.reportText = Core.formatReportText(report);
+    state.reportText = makeReportText();
     ['generateReportBtn', 'copyReportBtn', 'downloadReportBtn', 'printReportBtn'].forEach(id => $(id).disabled = false);
   }
 
@@ -381,38 +374,23 @@
     renderReassessment();
     renderCoaching();
     renderReport();
-    $('analyzeInitialBtn').disabled = !config();
+    $('analyzeInitialBtn').disabled = !state.demoLoaded;
     $('assessmentFeedback').textContent = ''; $('assessmentFeedback').className = 'feedback';
   }
 
   function analyzeInitial() {
     readForm();
-    const c = config();
-    if (!c) return feedback('assessmentFeedback', 'ไม่พบประเภทอุปกรณ์ที่รองรับ กรุณาเลือก MDI, DPI, SMI หรือ Nebulizer', true);
-    const validation = Core.validateDeviceChecklist(c.code, state.initialResults);
-    if (!validation.valid) {
-      return feedback('assessmentFeedback', validation.error || 'ข้อมูลไม่ครบหรือไม่ถูกต้อง', true);
-    }
+    if (!state.demoLoaded) return feedback('assessmentFeedback', 'กรุณาโหลด Use case Demo ก่อน', true);
+    const validation = Core.validateResults(state.initialResults, config().items);
+    if (!validation.valid) return feedback('assessmentFeedback', `ข้อมูลไม่ครบหรือไม่ถูกต้อง: ${validation.missing.length} รายการยังไม่เลือกผล`, true);
     state.initialAnalyzed = true;
     state.coachingGenerated = false;
     state.reassessmentLoaded = false;
     state.reassessmentAnalyzed = false;
     state.reportReady = true;
     state.activeRound = 'initial';
-    if (state.entryMode === 'demo' || state.demoLoaded) {
-      state.entryMode = 'demo';
-      state.initialSource = 'Educational Demo Mode — Simulated Preset';
-    } else {
-      state.entryMode = 'manual';
-      if (!state.initialSource || state.initialSource.includes('Simulated Preset')) {
-        state.initialSource = 'Manual Demo Entry — User/Assessor Entered';
-      }
-    }
     renderAll();
-    const modeNote = state.entryMode === 'demo'
-      ? 'วิเคราะห์ Initial Assessment สำเร็จ (Educational Demo Mode — ข้อมูลจำลอง)'
-      : 'วิเคราะห์ Initial Assessment สำเร็จ (Manual Demo Entry — ข้อมูลที่กรอกเอง)';
-    feedback('assessmentFeedback', modeNote, false);
+    feedback('assessmentFeedback', 'วิเคราะห์ Initial Assessment สำเร็จใน Educational Demo Mode', false);
     toast('Initial Assessment วิเคราะห์สำเร็จ');
   }
 
@@ -455,10 +433,8 @@
   function analyzeReassessment() {
     if (!state.initialAnalyzed) return toast('ต้องวิเคราะห์ Initial Assessment ก่อน');
     if (!state.reassessmentLoaded) return toast('กรุณาโหลดหรือกรอกข้อมูลประเมินซ้ำก่อน');
-    const c = config();
-    if (!c) return feedback('assessmentFeedback', 'ไม่พบประเภทอุปกรณ์ที่รองรับ', true);
-    const validation = Core.validateDeviceChecklist(c.code, state.reassessmentResults);
-    if (!validation.valid) return feedback('assessmentFeedback', validation.error || `ผลประเมินซ้ำยังไม่ครบ (${validation.missing.length} รายการ)`, true);
+    const validation = Core.validateResults(state.reassessmentResults, config().items);
+    if (!validation.valid) return feedback('assessmentFeedback', `ผลประเมินซ้ำยังไม่ครบ (${validation.missing.length} รายการ)`, true);
     state.reassessmentAnalyzed = true;
     state.reportReady = true;
     renderAll();
@@ -473,19 +449,7 @@
     const round = target.dataset.round;
     const id = target.dataset.itemId;
     if (round === 'initial') {
-      if (target.value) {
-        state.initialResults[id] = target.value;
-      } else {
-        delete state.initialResults[id];
-      }
-      if (state.entryMode === 'demo' || state.demoLoaded) {
-        state.demoLoaded = false;
-        state.entryMode = 'manual';
-        state.initialSource = 'Manual Demo Entry — Modified from Demo Preset';
-      } else {
-        state.entryMode = 'manual';
-        state.initialSource = 'Manual Demo Entry — User/Assessor Entered';
-      }
+      state.initialResults[id] = target.value;
       state.initialAnalyzed = false;
       state.coachingGenerated = false;
       state.reassessmentLoaded = false;
@@ -493,18 +457,11 @@
       state.reassessmentResults = {};
       state.reassessmentSource = '';
       state.reportReady = false;
-      renderReassessment();
-      renderCoaching();
     } else {
-      if (target.value) {
-        state.reassessmentResults[id] = target.value;
-      } else {
-        delete state.reassessmentResults[id];
-      }
+      state.reassessmentResults[id] = target.value;
       state.reassessmentAnalyzed = false;
       state.reportReady = false;
     }
-    renderStatusSummary();
     renderStats();
     renderWorkflow();
     renderReport();
@@ -567,42 +524,17 @@
     $('printReportBtn').addEventListener('click', printReport);
     $('initialChecklist').addEventListener('change', updateSelectedStatus);
     $('reassessmentChecklist').addEventListener('change', updateSelectedStatus);
-    ['caseId','productName','manufacturer','deviceModel','referenceTitle','referenceSource','referenceVersion','deviceSubtype','pharmacistVerified','referenceVerified','referenceMismatch'].forEach(id => {
-      const handler = () => {
-        renderStatusSummary(id);
-        renderWorkflow();
-        if (state.initialAnalyzed) renderReport();
-      };
-      $(id).addEventListener('input', handler);
-      $(id).addEventListener('change', handler);
+    ['caseId','productName','manufacturer','deviceModel','referenceTitle','referenceSource','referenceVersion','deviceSubtype','pharmacistVerified','referenceVerified'].forEach(id => {
+      $(id).addEventListener('input', renderStatusSummary);
+      $(id).addEventListener('change', renderStatusSummary);
     });
     document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => {
       document.querySelectorAll('.nav-link').forEach(item => item.classList.remove('active'));
       link.classList.add('active');
     }));
-    window.addEventListener('pageshow', event => {
-      const domType = $('deviceType').value;
-      if (Core.getDeviceConfig(domType) && domType !== state.deviceType) {
-        selectDeviceType(domType);
-      } else if (event.persisted) {
-        syncDeviceTypeFromDom();
-        renderAll();
-      }
-    });
   }
 
-  function initializeApp() {
-    const domType = $('deviceType').value;
-    if (Core.getDeviceConfig(domType)) {
-      state.deviceType = domType;
-    } else {
-      $('deviceType').value = state.deviceType;
-    }
-    renderSubtypeOptions();
-    writeForm();
-    attachEvents();
-    renderAll();
-  }
-
-  initializeApp();
+  renderSubtypeOptions();
+  attachEvents();
+  renderAll();
 })();

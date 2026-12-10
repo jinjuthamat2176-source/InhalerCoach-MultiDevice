@@ -10,21 +10,6 @@
     NOT_OBSERVED: 'not_observed'
   });
 
-  const ALLOWED_STATUSES = Object.freeze([STATUS.CORRECT, STATUS.INCORRECT, STATUS.NOT_OBSERVED]);
-
-  const STATUS_LABELS = Object.freeze({
-    correct: 'ถูกต้อง (Correct)',
-    incorrect: 'ไม่ถูกต้อง (Incorrect)',
-    not_observed: 'ไม่ได้สังเกต (Not observed)'
-  });
-
-  const REFERENCE_STATUS = Object.freeze({
-    MISSING: 'Reference Missing',
-    PENDING: 'Reference Pending Verification',
-    VERIFIED: 'Reference Verified',
-    MISMATCH: 'Reference Mismatch'
-  });
-
   // Each device has its own item IDs and observation domains. Labels are placeholders,
   // not validated clinical checklists or instructions for operating a device.
   const DEVICE_CONFIGS = Object.freeze({
@@ -116,72 +101,64 @@
     }
   });
 
+  // Expanded educational guidance. Confirm all model-specific steps against the
+  // exact manufacturer's instructions before using this as a clinical checklist.
+  const ITEM_DETAILS = {
+    mdi_device_identity: ['ชื่ออุปกรณ์/ตัวยา/ความแรง/รุ่น และชนิดที่ระบุบนฉลากตรงกับรายการที่นำมาประเมินหรือไม่', 'ระบุชื่อและรุ่นจากฉลากได้ตรงกัน และมีเอกสารอ้างอิงของรุ่นนั้น', 'ระบุชนิดหรือรุ่นจากรูปลักษณ์เพียงอย่างเดียว หรือข้อมูลฉลากไม่ตรงกัน', 'Correct เมื่อยืนยันข้อมูลจากฉลากได้; Incorrect เมื่อข้อมูลขัดแย้ง; Not observed เมื่อไม่มีฉลาก/ไม่ได้ตรวจ'],
+    mdi_device_condition: ['สภาพตัวอุปกรณ์ ฝาครอบ ปากสูด และตัวนับ (ถ้ามี) ตามรายการตรวจของผู้ผลิต', 'อุปกรณ์อยู่ในสภาพสมบูรณ์ สะอาด และไม่มีความเสียหายที่เห็นได้', 'พบรอยแตก ชิ้นส่วนหลวม อุดตัน หรือสภาพผิดปกติที่อาจกระทบการใช้', 'Correct เมื่อไม่พบความผิดปกติที่สังเกตได้; Incorrect เมื่อพบความเสียหาย; Not observed เมื่อไม่ได้ตรวจ'],
+    mdi_preparation: ['ผู้ใช้เตรียมอุปกรณ์ตามลำดับที่ระบุในคู่มือของรุ่น รวมถึงการเขย่าหรือการเตรียมเฉพาะรุ่นเมื่อมีข้อกำหนด', 'ทำขั้นตอนเตรียมที่คู่มือรุ่นนั้นกำหนดครบถ้วน', 'ข้ามขั้นตอนเตรียมที่จำเป็น หรือทำขั้นตอนที่ไม่ตรงกับรุ่น', 'ตัดสินจากคู่มือของรุ่นที่ยืนยันแล้วเท่านั้น; หากไม่ทราบรุ่นให้ Not observed'],
+    mdi_accessory: ['การเลือกและประกอบ Spacer/อุปกรณ์เสริม (ถ้ามี) ตามความเข้ากันได้และคู่มือ', 'ใช้อุปกรณ์เสริมที่เข้ากันได้และประกอบแน่นถูกต้องตามคู่มือ', 'ใช้อุปกรณ์เสริมไม่เข้ากัน ประกอบไม่แน่น หรือใช้ทั้งที่ไม่ได้ระบุ', 'Correct เมื่ออุปกรณ์เสริมตรงรุ่นและติดตั้งถูกต้อง; Not observed หากไม่มี/ไม่ได้ใช้'],
+    mdi_positioning: ['การเปิดฝาครอบ การวางปากสูด และการจัดแนวอุปกรณ์ก่อนสูด', 'จัดตำแหน่งตามคู่มือ โดยไม่บังช่องเปิดหรือทำให้ปากสูดสัมผัสสิ่งสกปรก', 'วางอุปกรณ์ผิดทิศ ปิดกั้นช่องเปิด หรือมีสิ่งกีดขวางปากสูด', 'ประเมินจากการสาธิตเทียบคู่มือรุ่น; ไม่เห็นขั้นตอนให้ Not observed'],
+    mdi_coordination: ['การประสานการกดปล่อยยากับการสูดเข้าตามรูปแบบที่คู่มือของผลิตภัณฑ์กำหนด', 'ทำจังหวะการปล่อยยาและการสูดเข้าประสานกันตามคู่มือ', 'กดพ่นและสูดไม่สัมพันธ์กัน หรือไม่ทำตามรูปแบบการหายใจที่กำหนด', 'Correct เมื่อสาธิตได้ตามคู่มือ; Incorrect เมื่อสังเกตความคลาดเคลื่อน; Not observed เมื่อไม่ได้สาธิต'],
+    mdi_post_use: ['การปฏิบัติหลังสูด เช่น การกลั้นหายใจ/บ้วนปากเมื่อมีข้อบ่งใช้ ตามฉลากยาและคู่มือ', 'ทำขั้นตอนหลังใช้ที่เกี่ยวข้องกับผลิตภัณฑ์นั้นครบถ้วน', 'ละเว้นขั้นตอนหลังใช้ที่ระบุไว้ หรือทำไม่ตรงคำแนะนำ', 'ใช้คำแนะนำของผลิตภัณฑ์จริงเท่านั้น; หากไม่มีข้อมูลให้ Not observed'],
+    mdi_maintenance: ['การปิดฝา การทำความสะอาด การตรวจนับยา และการเก็บรักษาตามคู่มือ', 'ดูแลและเก็บอุปกรณ์ตามข้อกำหนดของรุ่น', 'ทำความสะอาดผิดวิธี เก็บในสภาพไม่เหมาะสม หรือไม่ปิดฝาตามข้อกำหนด', 'Correct เมื่ออธิบาย/สาธิตตามคู่มือได้; Not observed เมื่อไม่ได้ประเมิน'],
+
+    dpi_device_identity: ['ชื่อผลิตภัณฑ์ รุ่น กลไก (แคปซูล/แผง/Reservoir) และฉลากตรงกับอุปกรณ์จริงหรือไม่', 'ยืนยันรุ่นและกลไกจากฉลาก/เอกสารได้', 'เข้าใจกลไกผิดหรือใช้คำแนะนำของ DPI คนละรุ่น', 'Correct เมื่อข้อมูลตรงกัน; Incorrect เมื่อระบุผิด; Not observed เมื่อไม่มีข้อมูล'],
+    dpi_device_condition: ['ตรวจตัวอุปกรณ์ ช่องบรรจุยา/ปากสูด ฝาครอบ และตัวบอกปริมาณตามรุ่น', 'อุปกรณ์สะอาด แห้ง และไม่มีความเสียหายหรือสิ่งอุดตันที่มองเห็น', 'อุปกรณ์เปียก สกปรก แตก หรือมีสิ่งกีดขวาง', 'ประเมินจากจุดตรวจที่คู่มือกำหนด; ไม่ได้ตรวจให้ Not observed'],
+    dpi_dose_mechanism: ['การเตรียม/บรรจุ/เลื่อนกลไกยาให้พร้อมใช้ตามชนิดของ DPI รุ่นนั้น', 'ทำกลไกเตรียมยาได้ครบตามคู่มือเฉพาะรุ่น', 'ข้ามขั้นตอน ใช้แคปซูลผิดช่อง หรือทำกลไกซ้ำ/ผิดลำดับ', 'ห้ามอนุมานจาก DPI รุ่นอื่น; ต้องมีคู่มือรุ่นที่ยืนยัน'],
+    dpi_positioning: ['การจัดทิศทางอุปกรณ์และตำแหน่งปากสูดก่อนสูด โดยคำนึงถึงข้อห้ามของรุ่น', 'จัดอุปกรณ์ตามทิศทางที่คู่มือระบุและไม่ปิดกั้นช่องลม', 'เอียง/กลับด้านหรือจัดตำแหน่งจนกระทบกลไกหรือช่องลม', 'Correct เมื่อทำตามคู่มือรุ่น; ไม่เห็นการสาธิตให้ Not observed'],
+    dpi_breathing_pattern: ['รูปแบบการหายใจเข้าและการเตรียมลมหายใจก่อนสูดตามคู่มือ DPI รุ่นนั้น', 'ปฏิบัติตามรูปแบบและแรงสูดที่คู่มือของรุ่นกำหนด', 'ใช้รูปแบบหายใจไม่ตรงกับข้อกำหนด หรือเป่าลมเข้าอุปกรณ์เมื่อคู่มือห้าม', 'ใช้เกณฑ์เฉพาะรุ่น ไม่กำหนดแรงสูดเดียวกับ DPI ทุกชนิด'],
+    dpi_dose_confirmation: ['ตรวจตัวบอกปริมาณ/สถานะกลไก หรือยืนยันการทำงานตามคุณสมบัติของรุ่น', 'ตรวจสถานะได้ถูกต้องและไม่ตีความตัวบอกปริมาณเกินข้อมูลที่มี', 'อ่านตัวบอกปริมาณผิด หรือเข้าใจว่ายืนยันขนาดยาที่ได้รับทั้งที่อุปกรณ์ไม่ได้แสดงเช่นนั้น', 'Correct เมื่อแปลผลตรงคู่มือ; ไม่มีตัวบอก/ไม่ได้ตรวจให้ Not observed'],
+    dpi_post_use: ['การนำอุปกรณ์ออกจากปาก ปิดฝา และขั้นตอนหลังใช้ตามคู่มือ', 'ทำขั้นตอนหลังใช้ครบตามชนิดอุปกรณ์และผลิตภัณฑ์', 'ลืมปิดฝา หรือจัดการแคปซูล/ส่วนที่ใช้แล้วไม่ตรงคู่มือ', 'พิจารณาเฉพาะขั้นตอนที่มีในรุ่นนั้น'],
+    dpi_maintenance: ['การป้องกันความชื้น การทำความสะอาด และการเก็บรักษาตามข้อกำหนด DPI', 'เก็บให้แห้งและทำความสะอาดตามวิธีที่ผู้ผลิตกำหนด', 'ล้าง/ทำให้เปียกในส่วนที่คู่มือห้าม หรือเก็บในที่ชื้น', 'Correct เมื่ออธิบายวิธีตามคู่มือได้; ไม่ได้ประเมินให้ Not observed'],
+
+    smi_device_identity: ['ชื่อผลิตภัณฑ์ รุ่น และเอกสารประจำ SMI ตรงกับอุปกรณ์จริง', 'ยืนยันรุ่นจากฉลากและเอกสารของอุปกรณ์', 'ระบุรุ่นผิดหรือใช้คำแนะนำจากอุปกรณ์ชนิดอื่น', 'Correct เมื่อยืนยันได้; Not observed เมื่อไม่มีฉลาก/เอกสาร'],
+    smi_device_condition: ['ตรวจสภาพตัวเครื่อง ฝาครอบ ปากสูด และตัวบ่งชี้ตามรุ่น', 'ไม่พบความเสียหายหรือสิ่งอุดตันที่มองเห็น และชิ้นส่วนอยู่ครบ', 'พบชิ้นส่วนเสียหาย หลวม หรือมีสิ่งอุดตัน', 'ประเมินจากคู่มือรุ่น; ไม่ได้ตรวจให้ Not observed'],
+    smi_preparation: ['การเตรียมกลไก/ตลับยา/การตั้งพร้อมใช้ตามข้อกำหนดของ SMI รุ่นนั้น', 'ทำขั้นตอนเตรียมตามลำดับที่คู่มือรุ่นกำหนด', 'ข้ามขั้นตอนหรือทำขั้นตอนของคนละรุ่น', 'ขั้นตอนแตกต่างกันตามรุ่น ต้องตรวจคู่มือก่อนให้คะแนน'],
+    smi_positioning: ['การเปิดฝา จัดแนวปากสูด และถืออุปกรณ์ตามทิศทางที่คู่มือระบุ', 'จัดตำแหน่งถูกต้องและไม่บังช่องพ่น/ช่องลม', 'ถือผิดทิศหรือปิดกั้นช่องพ่น', 'Correct เมื่อสาธิตตามคู่มือ; ไม่ได้สังเกตให้ Not observed'],
+    smi_coordination: ['การประสานการกด/ปล่อยละอองกับการเริ่มสูดเข้าตามคู่มือ', 'ประสานการทำงานของกลไกและการสูดตามลำดับที่ระบุ', 'เริ่มสูดช้าหรือเร็วเกินไปเมื่อเทียบกับกลไกตามคู่มือ', 'ใช้เกณฑ์ของ SMI รุ่นที่ยืนยันเท่านั้น'],
+    smi_inhalation_pattern: ['รูปแบบการสูดเข้าและการกลั้นหายใจตามคำแนะนำของผลิตภัณฑ์', 'ทำรูปแบบการสูดตามคำแนะนำของรุ่นนั้น', 'สูดไม่ต่อเนื่องหรือไม่ทำตามรูปแบบที่คู่มือระบุ', 'ไม่กำหนดระยะเวลา/รูปแบบตายตัวหากไม่มีเอกสารอ้างอิง'],
+    smi_post_use: ['การปิดฝาและขั้นตอนหลังใช้ที่ระบุในคู่มือ/ฉลากยา', 'ทำขั้นตอนหลังใช้ครบตามผลิตภัณฑ์', 'ละเว้นขั้นตอนที่จำเป็นหรือปิดอุปกรณ์ไม่ถูกต้อง', 'ประเมินเฉพาะขั้นตอนที่ใช้กับรุ่นนั้น'],
+    smi_maintenance: ['การทำความสะอาด การดูแลหัวพ่น/ปากสูด และการเก็บรักษาตามคู่มือ', 'ทำความสะอาดและเก็บรักษาตามข้อกำหนดของผู้ผลิต', 'ทำความสะอาดผิดวิธีหรือเก็บไม่เหมาะสม', 'หากไม่ได้สังเกตหรือไม่มีคู่มือให้ Not observed'],
+
+    neb_device_identity: ['ชนิดเครื่อง (Jet/Mesh/Ultrasonic) ยี่ห้อ รุ่น และคู่มือประจำเครื่อง', 'ยืนยันชนิดและรุ่นจากฉลาก/เอกสาร', 'ระบุชนิดเครื่องผิดหรือใช้ข้อกำหนดข้ามประเภท', 'Correct เมื่อข้อมูลตรงกัน; Not observed เมื่อไม่พบข้อมูล'],
+    neb_components: ['ความครบถ้วนและสภาพของส่วนประกอบตามรายการผู้ผลิต เช่น ชุดพ่น สาย และอุปกรณ์สัมผัส', 'ส่วนประกอบครบและเข้ากันได้ตามคู่มือรุ่น', 'ขาดชิ้นส่วน ใช้ชิ้นส่วนไม่เข้ากัน หรือพบความเสียหาย', 'ใช้รายการส่วนประกอบของเครื่องรุ่นนั้นเท่านั้น'],
+    neb_solution_handling: ['การตรวจสอบยา/สารละลาย ฉลาก คำสั่งใช้ และการจัดการตามคำสั่งที่ได้รับ', 'ตรวจสอบชื่อยาและคำสั่งที่ได้รับก่อนเตรียม โดยไม่เปลี่ยนแปลงขนาดหรือชนิดยาเอง', 'ใช้ยาไม่ตรงคำสั่ง ฉลากไม่ตรง หรือมีการปรับยาเอง', 'ไม่ประเมินขนาดยาใน Prototype; หากไม่มีคำสั่งยืนยันให้ Not observed'],
+    neb_interface: ['การเลือกและประกอบหน้ากาก/ปากสูดหรืออุปกรณ์สัมผัสตามผู้ใช้และคู่มือ', 'เลือกชนิดที่กำหนดและประกอบแน่นพอดีตามคู่มือ', 'เลือกอุปกรณ์ไม่เหมาะสมหรือประกอบไม่ถูกต้อง', 'พิจารณาตามคำสั่งผู้รักษาและคู่มือเครื่อง'],
+    neb_operation: ['การเริ่ม/หยุดเครื่องและการตั้งค่าที่จำเป็นตามคู่มือเฉพาะรุ่น', 'ใช้งานตามลำดับและค่าที่ผู้ผลิต/ผู้สั่งใช้กำหนด', 'เปลี่ยนค่าหรือดัดแปลงการใช้งานโดยไม่มีคำสั่ง', 'ไม่ระบุค่าตั้งเครื่องใน Prototype; ต้องอ้างอิงคู่มือรุ่น'],
+    neb_session_observation: ['สังเกตการทำงานของเครื่อง ความต่อเนื่องของละออง และความสบาย/ความร่วมมือของผู้ใช้', 'สังเกตและแจ้งความผิดปกติตามแนวทางของหน่วยงาน', 'ไม่สังเกตความผิดปกติที่เห็นได้หรือฝืนใช้งานเมื่อเครื่องทำงานผิดปกติ', 'บันทึกเฉพาะสิ่งที่เห็นจริง; ไม่ได้สังเกตให้ Not observed'],
+    neb_post_use: ['การปิดเครื่อง ถอดส่วนประกอบ และจัดการอุปกรณ์/ยาคงเหลือตามคู่มือ', 'ทำขั้นตอนหลังใช้ครบและจัดการส่วนประกอบตามข้อกำหนด', 'ละเว้นขั้นตอนหรือจัดการยา/อุปกรณ์ไม่ตรงคู่มือ', 'ขั้นตอนขึ้นกับชนิดเครื่องและคำสั่งยา'],
+    neb_cleaning_storage: ['การล้าง/ฆ่าเชื้อ/ทำให้แห้ง และเก็บชิ้นส่วนตามความถี่และวิธีของผู้ผลิต', 'ทำความสะอาดและเก็บรักษาตามคู่มือและนโยบายหน่วยงาน', 'ใช้วิธี/สารทำความสะอาดไม่เหมาะสม หรือเก็บขณะยังเปียกเมื่อคู่มือกำหนดให้แห้ง', 'ใช้คู่มือรุ่นจริงและนโยบายหน่วยงานเป็นเกณฑ์']
+  };
+
   // Normalize tuple declarations into named records used by the UI and workflow.
   Object.values(DEVICE_CONFIGS).forEach(config => {
-    config.items = config.items.map(([id, title, note]) => ({ id, title, note }));
+    config.items = config.items.map(([id, title, note]) => {
+      const detail = ITEM_DETAILS[id] || ['', '', '', ''];
+      return { id, title, note, observe: detail[0], correctTechnique: detail[1], commonMistakes: detail[2], criteria: detail[3] };
+    });
   });
 
-  // Keyed directly by Item ID (never by positional index) to prevent status misalignment.
   const DEMO_PRESETS = Object.freeze({
-    MDI: Object.freeze({
-      mdi_device_identity: 'correct',
-      mdi_device_condition: 'correct',
-      mdi_preparation: 'correct',
-      mdi_accessory: 'correct',
-      mdi_positioning: 'correct',
-      mdi_coordination: 'incorrect',
-      mdi_post_use: 'correct',
-      mdi_maintenance: 'not_observed'
-    }),
-    DPI: Object.freeze({
-      dpi_device_identity: 'correct',
-      dpi_device_condition: 'correct',
-      dpi_dose_mechanism: 'incorrect',
-      dpi_positioning: 'correct',
-      dpi_breathing_pattern: 'incorrect',
-      dpi_dose_confirmation: 'correct',
-      dpi_post_use: 'correct',
-      dpi_maintenance: 'not_observed'
-    }),
-    SMI: Object.freeze({
-      smi_device_identity: 'correct',
-      smi_device_condition: 'correct',
-      smi_preparation: 'not_observed',
-      smi_positioning: 'correct',
-      smi_coordination: 'correct',
-      smi_inhalation_pattern: 'incorrect',
-      smi_post_use: 'correct',
-      smi_maintenance: 'not_observed'
-    }),
-    NEBULIZER: Object.freeze({
-      neb_device_identity: 'correct',
-      neb_components: 'correct',
-      neb_solution_handling: 'correct',
-      neb_interface: 'correct',
-      neb_operation: 'incorrect',
-      neb_session_observation: 'correct',
-      neb_post_use: 'correct',
-      neb_cleaning_storage: 'not_observed'
-    })
+    MDI: ['correct', 'correct', 'correct', 'correct', 'correct', 'incorrect', 'correct', 'not_observed'],
+    DPI: ['correct', 'correct', 'incorrect', 'correct', 'incorrect', 'correct', 'correct', 'not_observed'],
+    SMI: ['correct', 'correct', 'not_observed', 'correct', 'correct', 'incorrect', 'correct', 'not_observed'],
+    NEBULIZER: ['correct', 'correct', 'correct', 'correct', 'incorrect', 'correct', 'correct', 'not_observed']
   });
 
   const DEVICE_DEMO_NAMES = Object.freeze({
     MDI: 'Demo MDI', DPI: 'Demo DPI', SMI: 'Demo SMI', NEBULIZER: 'Demo Nebulizer'
   });
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch]);
-  }
-
-  function normalizeObservedValue(value) {
-    return ALLOWED_STATUSES.includes(value) ? value : null;
-  }
-
-  function statusText(value) {
-    return STATUS_LABELS[value] || 'ยังไม่มีข้อมูล (Incomplete)';
-  }
 
   function getDeviceConfig(type) {
     return DEVICE_CONFIGS[type] || null;
@@ -189,10 +166,7 @@
 
   function countStatuses(results, items) {
     const validIds = new Set(items.map(item => item.id));
-    const values = Object.entries(results || {})
-      .filter(([id]) => validIds.has(id))
-      .map(([, value]) => normalizeObservedValue(value))
-      .filter(Boolean);
+    const values = Object.entries(results || {}).filter(([id]) => validIds.has(id)).map(([, value]) => value);
     return {
       total: items.length,
       correct: values.filter(value => value === STATUS.CORRECT).length,
@@ -205,16 +179,12 @@
   function createDemoCase(type) {
     const config = getDeviceConfig(type);
     if (!config) throw new Error('Unsupported device type');
-    const preset = DEMO_PRESETS[type] || {};
+    const preset = DEMO_PRESETS[type];
     const results = {};
-    config.items.forEach(item => {
-      const status = normalizeObservedValue(preset[item.id]);
-      if (status) results[item.id] = status;
-    });
+    config.items.forEach((item, index) => { results[item.id] = preset[index]; });
     return {
       caseId: `DEMO-${type}-001`,
       mode: 'Educational Demo Mode',
-      entryMode: 'demo',
       deviceType: type,
       productName: DEVICE_DEMO_NAMES[type],
       manufacturer: 'ไม่ระบุ (ข้อมูลจำลอง)',
@@ -223,119 +193,25 @@
       referenceTitle: '',
       referenceSource: '',
       referenceVersion: '',
-      referenceStatus: REFERENCE_STATUS.MISSING,
+      referenceStatus: 'Reference Missing',
       pharmacistVerified: false,
-      referenceVerified: false,
-      referenceMismatch: false,
       initialResults: results
     };
   }
 
-  function evaluateReferenceStatus(input) {
-    const s = input || {};
-    const title = String(s.referenceTitle || '').trim();
-    const source = String(s.referenceSource || '').trim();
-    const version = String(s.referenceVersion || '').trim();
-    const product = String(s.productName || '').trim();
-    const model = String(s.model || '').trim();
-    const hasAnyRef = Boolean(title || source || version);
-    const hasAllRef = Boolean(title && source && version);
-    const hasDeviceIdentity = Boolean(product && model);
-    const crossDeviceMismatch = Boolean(s.referenceDeviceType && s.deviceType && s.referenceDeviceType !== s.deviceType);
-    const isMismatch = Boolean(s.referenceMismatch) || crossDeviceMismatch;
-
-    if (isMismatch) {
-      return {
-        status: REFERENCE_STATUS.MISMATCH,
-        pillClass: 'danger',
-        badgeText: 'Reference Mismatch',
-        detail: 'เอกสารอ้างอิงไม่ตรงกับประเภทหรือรุ่นอุปกรณ์ที่เลือก ห้ามใช้คำแนะนำจากเอกสารนี้',
-        allowedMode: 'Educational Demo Placeholder only'
-      };
-    }
-    if (!hasAnyRef) {
-      return {
-        status: REFERENCE_STATUS.MISSING,
-        pillClass: 'warning',
-        badgeText: 'Reference Missing',
-        detail: 'ยังไม่มีข้อมูลเอกสารอ้างอิงที่ตรงรุ่น ใช้ได้เฉพาะ Educational Demo Placeholder',
-        allowedMode: 'Educational Demo Placeholder only'
-      };
-    }
-    if (hasAllRef && hasDeviceIdentity && Boolean(s.referenceVerified)) {
-      return {
-        status: REFERENCE_STATUS.VERIFIED,
-        pillClass: 'good',
-        badgeText: 'Reference Verified',
-        detail: 'เภสัชกรบันทึกการตรวจสอบเอกสารตรงรุ่นในโหมด Demo แล้ว (ยังไม่เชื่อมฐานข้อมูลหรือไฟล์ต้นฉบับภายนอก)',
-        allowedMode: 'Educational Demo Mode — Manual Reference Record'
-      };
-    }
-    const reasons = [];
-    if (!hasAllRef) reasons.push('ข้อมูลเอกสารยังไม่ครบ (ชื่อเอกสาร/ผู้เผยแพร่/เวอร์ชัน)');
-    if (!hasDeviceIdentity) reasons.push('ยังไม่ระบุชื่อผลิตภัณฑ์และรุ่นอุปกรณ์ให้ครบ');
-    if (!s.referenceVerified) reasons.push('รอเภสัชกรตรวจสอบยืนยันความตรงรุ่น');
-    return {
-      status: REFERENCE_STATUS.PENDING,
-      pillClass: 'warning',
-      badgeText: 'Reference Pending Verification',
-      detail: `มีข้อมูลเอกสารแล้ว แต่${reasons.join(' และ ')}`,
-      allowedMode: 'Educational Demo Placeholder only'
-    };
-  }
-
   function validateResults(results, items) {
-    const safeResults = results || {};
-    const validIds = new Set(items.map(item => item.id));
     const missing = [];
     const invalid = [];
-    const unexpected = [];
     items.forEach(item => {
-      if (!Object.prototype.hasOwnProperty.call(safeResults, item.id) || safeResults[item.id] === '' || safeResults[item.id] == null) {
-        missing.push(item.id);
-      } else if (!ALLOWED_STATUSES.includes(safeResults[item.id])) {
-        invalid.push(item.id);
-      }
+      if (!Object.prototype.hasOwnProperty.call(results || {}, item.id)) missing.push(item.id);
+      else if (![STATUS.CORRECT, STATUS.INCORRECT, STATUS.NOT_OBSERVED].includes(results[item.id])) invalid.push(item.id);
     });
-    Object.keys(safeResults).forEach(id => {
-      if (!validIds.has(id)) unexpected.push(id);
-    });
-    return {
-      valid: missing.length === 0 && invalid.length === 0 && unexpected.length === 0,
-      missing,
-      invalid,
-      unexpected
-    };
-  }
-
-  function validateDeviceChecklist(deviceType, results) {
-    const config = getDeviceConfig(deviceType);
-    if (!config) {
-      return {
-        valid: false,
-        deviceValid: false,
-        error: 'ไม่พบประเภทอุปกรณ์ที่รองรับ (รองรับเฉพาะ MDI, DPI, SMI, NEBULIZER)',
-        missing: [],
-        invalid: [],
-        unexpected: []
-      };
-    }
-    const check = validateResults(results, config.items);
-    let error = null;
-    if (check.unexpected.length > 0) {
-      error = `พบ Item ID ข้ามประเภทอุปกรณ์ (${check.unexpected.join(', ')}) — ปฏิเสธการประมวลผล`;
-    } else if (check.missing.length > 0) {
-      error = `ข้อมูลไม่ครบ: ยังไม่เลือกผล ${check.missing.length} รายการ`;
-    } else if (check.invalid.length > 0) {
-      error = `พบสถานะไม่ถูกต้องใน ${check.invalid.length} รายการ`;
-    }
-    return { ...check, deviceValid: true, error };
+    return { valid: missing.length === 0 && invalid.length === 0, missing, invalid };
   }
 
   function createCoachingPlan(results, items) {
-    const safeResults = results || {};
-    const incorrect = items.filter(item => safeResults[item.id] === STATUS.INCORRECT);
-    const notObserved = items.filter(item => safeResults[item.id] === STATUS.NOT_OBSERVED);
+    const incorrect = items.filter(item => results[item.id] === STATUS.INCORRECT);
+    const notObserved = items.filter(item => results[item.id] === STATUS.NOT_OBSERVED);
     return {
       incorrect: incorrect.map(item => ({
         id: item.id,
@@ -351,366 +227,56 @@
   }
 
   function compareResults(before, after, items) {
-    const safeBefore = before || {};
-    const safeAfter = after || {};
-    return items.map(item => {
-      const initial = normalizeObservedValue(safeBefore[item.id]);
-      const reassessment = normalizeObservedValue(safeAfter[item.id]);
-      return {
-        id: item.id,
-        title: item.title,
-        initial,
-        reassessment,
-        changed: initial !== null && reassessment !== null ? initial !== reassessment : false
-      };
-    });
-  }
-
-  function computeWorkflowStates(state, config) {
-    const s = state || {};
-    const ref = evaluateReferenceStatus(s);
-    const isDemo = s.entryMode === 'demo' || Boolean(s.demoLoaded);
-    const hasDeviceText = Boolean(String(s.caseId || '').trim() || String(s.productName || '').trim() || String(s.manufacturer || '').trim() || String(s.model || '').trim());
-    const hasDeviceIdentity = Boolean(String(s.productName || '').trim() && String(s.model || '').trim());
-
-    let wf1;
-    if (!config) {
-      wf1 = { id: 'wf1', text: 'Pending — เลือกประเภทอุปกรณ์', state: 'pending' };
-    } else if (isDemo) {
-      wf1 = { id: 'wf1', text: 'Demo Case Identified (Simulated)', state: 'warning' };
-    } else if (hasDeviceIdentity && s.pharmacistVerified) {
-      wf1 = { id: 'wf1', text: 'Done — Manual Entry (Pharmacist checked)', state: 'done' };
-    } else if (hasDeviceText) {
-      wf1 = { id: 'wf1', text: 'In Progress — รอระบุรุ่น/ยืนยันฉลาก', state: 'active' };
-    } else {
-      wf1 = { id: 'wf1', text: 'Pending — รอระบุข้อมูลอุปกรณ์', state: 'pending' };
-    }
-
-    let wf2;
-    if (ref.status === REFERENCE_STATUS.VERIFIED) {
-      wf2 = { id: 'wf2', text: 'Done — Reference Verified (Manual Demo)', state: 'done' };
-    } else if (ref.status === REFERENCE_STATUS.MISMATCH) {
-      wf2 = { id: 'wf2', text: 'Reference Mismatch — เอกสารไม่ตรงรุ่น', state: 'error' };
-    } else if (ref.status === REFERENCE_STATUS.PENDING) {
-      wf2 = { id: 'wf2', text: 'Reference Pending Verification', state: 'active' };
-    } else {
-      wf2 = { id: 'wf2', text: 'Reference Missing — Demo Placeholder only', state: 'warning' };
-    }
-
-    let wf3;
-    const initialCheck = config ? validateResults(s.initialResults, config.items) : null;
-    if (!config) {
-      wf3 = { id: 'wf3', text: 'Pending — รอเลือกประเภทอุปกรณ์', state: 'pending' };
-    } else if (ref.status === REFERENCE_STATUS.MISMATCH) {
-      wf3 = { id: 'wf3', text: 'Blocked — Reference Mismatch', state: 'error' };
-    } else if (initialCheck && initialCheck.unexpected.length > 0) {
-      wf3 = { id: 'wf3', text: 'Error — Cross-device Checklist ID', state: 'error' };
-    } else if (s.initialAnalyzed || isDemo || (initialCheck && initialCheck.missing.length < config.items.length) || hasDeviceIdentity) {
-      wf3 = { id: 'wf3', text: `Done — ${config.code} Checklist (${config.items.length} items)`, state: 'done' };
-    } else {
-      wf3 = { id: 'wf3', text: `Ready — ${config.code} Placeholder (${config.items.length} items)`, state: 'active' };
-    }
-
-    const counts = config ? countStatuses(s.initialResults, config.items) : { total: 0, incomplete: 0 };
-    const filled = counts.total - counts.incomplete;
-    let wf4;
-    if (s.initialAnalyzed) {
-      wf4 = { id: 'wf4', text: `Done — ${isDemo ? 'Demo Preset' : 'Manual Entry'} Analyzed`, state: 'done' };
-    } else if (filled > 0 && counts.incomplete > 0) {
-      wf4 = { id: 'wf4', text: `In Progress — เลือกแล้ว ${filled}/${counts.total}`, state: 'active' };
-    } else if (counts.total > 0 && counts.incomplete === 0) {
-      wf4 = { id: 'wf4', text: 'Ready to Analyze — กดวิเคราะห์รอบแรก', state: 'active' };
-    } else {
-      wf4 = { id: 'wf4', text: 'Pending — รอบันทึกผลการสังเกต', state: 'pending' };
-    }
-
-    let wf5;
-    if (!s.initialAnalyzed) {
-      wf5 = { id: 'wf5', text: 'Pending — รอผลประเมินรอบแรก', state: 'pending' };
-    } else if (s.coachingGenerated) {
-      wf5 = { id: 'wf5', text: 'Done — Coaching Summary Prepared', state: 'done' };
-    } else {
-      wf5 = { id: 'wf5', text: 'Available — พร้อมสร้าง Coaching Summary', state: 'active' };
-    }
-
-    let wf6;
-    if (!s.initialAnalyzed) {
-      wf6 = { id: 'wf6', text: 'Pending — รอผลประเมินรอบแรก', state: 'pending' };
-    } else if (s.reassessmentAnalyzed) {
-      wf6 = { id: 'wf6', text: `Done — ${s.reassessmentSource || 'Completed'}`, state: 'done' };
-    } else if (s.reassessmentLoaded) {
-      wf6 = { id: 'wf6', text: `In Progress — ${s.reassessmentSource || 'Reassessment'}`, state: 'active' };
-    } else {
-      wf6 = { id: 'wf6', text: 'Pending Reassessment', state: 'pending' };
-    }
-
-    let wf7;
-    if (!s.initialAnalyzed) {
-      wf7 = { id: 'wf7', text: 'Pending — รอผลประเมินรอบแรก', state: 'pending' };
-    } else if (s.reportReady) {
-      wf7 = { id: 'wf7', text: `Done — Report Ready (${s.reassessmentAnalyzed ? 'With Reassessment' : 'Pending Reassessment'})`, state: 'done' };
-    } else {
-      wf7 = { id: 'wf7', text: 'Available — พร้อมสร้างรายงาน', state: 'active' };
-    }
-
-    return [wf1, wf2, wf3, wf4, wf5, wf6, wf7];
+    return items.map(item => ({
+      id: item.id,
+      title: item.title,
+      initial: before[item.id] || 'not_observed',
+      reassessment: after[item.id] || 'not_observed',
+      changed: (before[item.id] || 'not_observed') !== (after[item.id] || 'not_observed')
+    }));
   }
 
   function buildReportData(state, config) {
-    const s = state || {};
-    const cfg = config || getDeviceConfig(s.deviceType);
-    const errors = [];
-    if (!cfg) {
-      errors.push('ไม่พบข้อมูลประเภทอุปกรณ์ที่รองรับ');
-      return { valid: false, errors, missingFields: [] };
-    }
-    if (!s.initialAnalyzed) {
-      errors.push('ยังไม่ได้วิเคราะห์ Initial Assessment');
-    }
-    const initialCheck = validateDeviceChecklist(cfg.code, s.initialResults);
-    if (!initialCheck.valid) {
-      errors.push(initialCheck.error || 'ผลการประเมินรอบแรกไม่ครบหรือไม่ถูกต้อง');
-    }
-    if (s.reassessmentAnalyzed) {
-      const reCheck = validateDeviceChecklist(cfg.code, s.reassessmentResults);
-      if (!reCheck.valid) {
-        errors.push(`ผลการประเมินซ้ำไม่ถูกต้อง: ${reCheck.error || 'ข้อมูลไม่ครบ'}`);
-      }
-    }
-    if (errors.length > 0) {
-      return { valid: false, errors, missingFields: [] };
-    }
-
-    const refInfo = evaluateReferenceStatus(s);
-    const isDemo = s.entryMode === 'demo' || Boolean(s.demoLoaded);
-    const entryModeLabel = isDemo
-      ? 'Educational Demo Mode — Simulated Case'
-      : 'Manual Demo Entry — User/Assessor Entered (not independently verified)';
-    const initialSource = s.initialSource || entryModeLabel;
-
-    const missingFields = [];
-    if (!String(s.caseId || '').trim()) missingFields.push('Case ID');
-    if (!String(s.productName || '').trim()) missingFields.push('Product Name');
-    if (!String(s.manufacturer || '').trim()) missingFields.push('Manufacturer');
-    if (!String(s.model || '').trim()) missingFields.push('Device Model');
-    if (refInfo.status === REFERENCE_STATUS.MISSING || refInfo.status === REFERENCE_STATUS.PENDING) {
-      if (!String(s.referenceTitle || '').trim()) missingFields.push('Reference Title');
-      if (!String(s.referenceSource || '').trim()) missingFields.push('Reference Issuer/Source');
-      if (!String(s.referenceVersion || '').trim()) missingFields.push('Reference Version/Date');
-    }
-
-    const initialCounts = countStatuses(s.initialResults, cfg.items);
-    const reCounts = s.reassessmentAnalyzed ? countStatuses(s.reassessmentResults, cfg.items) : null;
-    const initialRows = cfg.items.map(item => ({
-      id: item.id,
-      title: item.title,
-      status: normalizeObservedValue((s.initialResults || {})[item.id])
-    }));
-    const reassessmentRows = s.reassessmentAnalyzed
-      ? cfg.items.map(item => ({
-        id: item.id,
-        title: item.title,
-        status: normalizeObservedValue((s.reassessmentResults || {})[item.id])
-      }))
-      : [];
-
-    let coaching;
-    if (s.coachingGenerated) {
-      const plan = createCoachingPlan(s.initialResults, cfg.items);
-      coaching = {
-        generated: true,
-        statusText: 'สร้าง Coaching Summary แล้ว',
-        incorrect: plan.incorrect,
-        notObserved: plan.notObserved
-      };
-    } else {
-      coaching = {
-        generated: false,
-        statusText: 'ยังไม่ได้สร้าง Coaching Summary — กด “สร้าง Coaching Summary” เพื่อสรุปประเด็นที่ต้องทบทวนและรายการ Not observed',
-        incorrect: [],
-        notObserved: []
-      };
-    }
-
-    const hasReassessment = Boolean(s.reassessmentAnalyzed && reCounts);
-    const reassessmentStatus = hasReassessment ? 'Completed' : 'Pending Reassessment';
-    const observationLabel = hasReassessment
-      ? (s.reassessmentSource || 'Manual Demo Entry — not verified')
-      : 'Pending Reassessment — ยังไม่มีผลประเมินซ้ำ';
-    const comparison = hasReassessment ? compareResults(s.initialResults, s.reassessmentResults, cfg.items) : [];
-
-    const limitations = [
-      isDemo
-        ? 'ข้อมูลรอบแรกมาจาก Educational Demo Preset (ข้อมูลจำลองเพื่อการทดสอบ)'
-        : 'ข้อมูลรอบแรกมาจากการกรอกด้วยตนเองในโหมด Manual Demo Entry (ยังไม่ผ่านการตรวจสอบอิสระ)',
-      'Checklist เป็น Educational Placeholder แยกตามประเภทอุปกรณ์ ไม่ใช่เกณฑ์เฉพาะผลิตภัณฑ์ที่ผ่านการรับรองทางคลินิก',
-      `${refInfo.status}: ${refInfo.detail}`,
-      'ระบบไม่ได้สังเกตผู้ใช้ผ่านกล้องหรือไมโครโฟน ผลมาจากข้อมูลที่ผู้ประเมินป้อนเท่านั้น',
-      'รายงานนี้ไม่ใช่การวินิจฉัย การสั่งยา การปรับขนาดยา หรือการรับรองผลทางคลินิก และต้องให้เภสัชกรตรวจทานก่อนนำไปใช้จริง'
-    ];
-    if (hasReassessment) {
-      limitations.push(`ผล Reassessment (${observationLabel}) ใช้เพื่อการฝึกทักษะในโหมด Demo ไม่ใช่ผลผู้ป่วยจริง`);
-    }
-
+    const initialCounts = state.initialAnalyzed ? countStatuses(state.initialResults, config.items) : null;
+    const reCounts = state.reassessmentAnalyzed ? countStatuses(state.reassessmentResults, config.items) : null;
     return {
-      valid: true,
-      errors: [],
-      caseId: String(s.caseId || '').trim() || 'ยังไม่ได้ระบุ',
+      caseId: state.caseId || 'ยังไม่ได้ระบุ',
       mode: 'Educational Demo Mode',
-      entryMode: isDemo ? 'demo' : 'manual',
-      entryModeLabel,
-      initialSource,
-      deviceType: cfg.code,
-      deviceName: cfg.label,
-      subtype: cfg.subtypes.find(item => item.value === s.subtype)?.label || s.subtype || 'ไม่ระบุ',
-      productName: String(s.productName || '').trim() || 'ไม่ระบุ',
-      manufacturer: String(s.manufacturer || '').trim() || 'ไม่ระบุ',
-      model: String(s.model || '').trim() || 'ไม่ระบุ',
-      pharmacistVerified: Boolean(s.pharmacistVerified),
-      referenceStatus: refInfo.status,
-      referencePillClass: refInfo.pillClass,
-      referenceDetail: refInfo.detail,
-      referenceTitle: String(s.referenceTitle || '').trim() || 'ไม่ระบุ',
-      referenceSource: String(s.referenceSource || '').trim() || 'ไม่ระบุ',
-      referenceVersion: String(s.referenceVersion || '').trim() || 'ไม่ระบุ',
+      deviceType: config.code,
+      deviceName: config.label,
+      subtype: config.subtypes.find(item => item.value === state.subtype)?.label || state.subtype || 'ไม่ระบุ',
+      productName: state.productName || 'ไม่ระบุ',
+      manufacturer: state.manufacturer || 'ไม่ระบุ',
+      model: state.model || 'ไม่ระบุ',
+      referenceStatus: state.referenceStatus || 'Reference Missing',
       checklistSource: 'Device-specific Educational Placeholder — ไม่ใช่ Checklist ที่ผ่านการรับรองทางคลินิก',
-      missingFields,
       initialCounts,
-      reassessmentStatus,
       reassessmentCounts: reCounts,
-      initialRows,
-      reassessmentRows,
-      comparison,
-      observationLabel,
-      coaching,
-      limitations
+      initialRows: state.initialAnalyzed ? config.items.map(item => ({ id: item.id, title: item.title, status: state.initialResults[item.id] })) : [],
+      reassessmentRows: state.reassessmentAnalyzed ? config.items.map(item => ({ id: item.id, title: item.title, status: state.reassessmentResults[item.id] })) : [],
+      comparison: state.reassessmentAnalyzed ? compareResults(state.initialResults, state.reassessmentResults, config.items) : [],
+      observationLabel: state.reassessmentSource || 'ยังไม่มีผลการประเมินซ้ำ',
+      limitations: [
+        'ข้อมูลทั้งหมดอยู่ใน Educational Demo Mode และเป็นข้อมูลจำลอง',
+        'Checklist เป็น Placeholder แยกตามประเภทอุปกรณ์ ไม่ใช่เกณฑ์เฉพาะผลิตภัณฑ์ที่ผ่านการตรวจสอบ',
+        'Reference Missing: ไม่มีการเชื่อมต่อฐานข้อมูลผู้ผลิตหรือแหล่งอ้างอิงภายนอก',
+        'ระบบไม่ได้สังเกตผู้ใช้ผ่านกล้องหรือไมโครโฟน ผลมาจากข้อมูลที่ผู้ใช้ป้อน',
+        'รายงานนี้ไม่ใช่การวินิจฉัย การสั่งยา การปรับขนาดยา หรือการรับรองผลทางคลินิก'
+      ]
     };
-  }
-
-  function formatReportText(report) {
-    if (!report || !report.valid) {
-      const errs = (report && report.errors && report.errors.length) ? report.errors.join('; ') : 'ข้อมูลยังไม่พร้อมสำหรับสร้างรายงาน';
-      return `INHALERCOACH MULTI-DEVICE — REPORT NOT READY\nเหตุผล: ${errs}`;
-    }
-    const lines = [
-      'INHALERCOACH MULTI-DEVICE — EDUCATIONAL DEMO REPORT',
-      'คำเตือน: ข้อมูลเพื่อการศึกษาและทดสอบ Workflow เท่านั้น ไม่ใช่รายงานผู้ป่วยจริง',
-      '',
-      '1. Case Information',
-      `Case ID: ${report.caseId}`,
-      `Mode: ${report.mode}`,
-      `Entry mode: ${report.entryModeLabel}`,
-      `Device: ${report.deviceName}`,
-      `Subtype: ${report.subtype}`,
-      `Product: ${report.productName}`,
-      `Manufacturer: ${report.manufacturer}`,
-      `Model: ${report.model}`,
-      `Pharmacist device check: ${report.pharmacistVerified ? 'บันทึกการตรวจฉลากแล้ว (Demo)' : 'ยังไม่บันทึกการตรวจฉลาก'}`,
-      `Missing metadata: ${report.missingFields.length ? report.missingFields.join(', ') : 'ไม่มี'}`,
-      '',
-      '2. Device and Reference Status',
-      `Reference status: ${report.referenceStatus}`,
-      `Reference detail: ${report.referenceDetail}`,
-      `Reference title: ${report.referenceTitle} | Source: ${report.referenceSource} | Version: ${report.referenceVersion}`,
-      `Checklist source: ${report.checklistSource}`,
-      '',
-      '3. Initial Assessment',
-      `Source: ${report.initialSource}`,
-      `Correct: ${report.initialCounts.correct} | Incorrect: ${report.initialCounts.incorrect} | Not observed: ${report.initialCounts.notObserved} | Incomplete: ${report.initialCounts.incomplete}`,
-      ...report.initialRows.map((row, i) => `${i + 1}. ${row.title} [${row.id}]: ${statusText(row.status)}`),
-      '',
-      '4. Coaching Summary',
-      `Status: ${report.coaching.statusText}`
-    ];
-    if (report.coaching.generated) {
-      if (report.coaching.incorrect.length) {
-        report.coaching.incorrect.forEach(x => lines.push(`Incorrect — ${x.title}: ${x.message}`));
-      } else {
-        lines.push('Incorrect: ไม่มีรายการที่บันทึกว่า Incorrect ในรอบนี้');
-      }
-      if (report.coaching.notObserved.length) {
-        report.coaching.notObserved.forEach(x => lines.push(`Not observed — ${x.title}: ${x.message}`));
-      } else {
-        lines.push('Not observed: ไม่มีรายการ Not observed ในรอบนี้');
-      }
-    }
-    lines.push('', '5. Reassessment Status', `Status: ${report.reassessmentStatus}`);
-    if (report.reassessmentStatus === 'Completed' && report.reassessmentCounts) {
-      lines.push(`Source: ${report.observationLabel}`);
-      lines.push(`Correct: ${report.reassessmentCounts.correct} | Incorrect: ${report.reassessmentCounts.incorrect} | Not observed: ${report.reassessmentCounts.notObserved} | Incomplete: ${report.reassessmentCounts.incomplete}`);
-      lines.push('', '6. Pre/Post Comparison');
-      report.comparison.forEach((row, i) => {
-        lines.push(`${i + 1}. ${row.title} [${row.id}]: ${statusText(row.initial)} -> ${statusText(row.reassessment)}`);
-      });
-    } else {
-      lines.push('Pending Reassessment — ยังไม่มีผลประเมินซ้ำ (ยังไม่มีการเปรียบเทียบผลรอบแรกและรอบซ้ำ)');
-    }
-    const limitSection = report.reassessmentStatus === 'Completed' ? '7' : '6';
-    lines.push('', `${limitSection}. Report Limitations`, ...report.limitations.map(item => `- ${item}`));
-    return lines.join('\n');
-  }
-
-  function renderReportHtml(report) {
-    if (!report || !report.valid) {
-      const errs = (report && report.errors && report.errors.length) ? report.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('') : '<li>ข้อมูลยังไม่พร้อมสำหรับสร้างรายงาน</li>';
-      return `<div class="notice notice-demo"><strong>ไม่สามารถสร้างรายงานได้</strong><ul>${errs}</ul></div>`;
-    }
-    const statusPill = report.reassessmentStatus === 'Completed'
-      ? `<span class="status-pill warning">${escapeHtml(report.observationLabel)}</span>`
-      : '<span class="status-pill warning">Pending Reassessment</span>';
-    const initialRowsHtml = report.initialRows
-      .map((row, i) => `<tr><td>${i + 1}. ${escapeHtml(row.title)} <small>[${escapeHtml(row.id)}]</small></td><td>${escapeHtml(statusText(row.status))}</td></tr>`)
-      .join('');
-    let coachingHtml = `<p>${escapeHtml(report.coaching.statusText)}</p>`;
-    if (report.coaching.generated) {
-      const incHtml = report.coaching.incorrect.length
-        ? report.coaching.incorrect.map(x => `<p>Incorrect — <strong>${escapeHtml(x.title)}</strong>: ${escapeHtml(x.message)}</p>`).join('')
-        : '<p>Incorrect: ไม่มีรายการที่บันทึกว่า Incorrect ในรอบนี้</p>';
-      const notObsHtml = report.coaching.notObserved.length
-        ? report.coaching.notObserved.map(x => `<p>Not observed — <strong>${escapeHtml(x.title)}</strong>: ${escapeHtml(x.message)}</p>`).join('')
-        : '<p>Not observed: ไม่มีรายการ Not observed ในรอบนี้</p>';
-      coachingHtml += incHtml + notObsHtml;
-    }
-    const reassessmentHtml = report.reassessmentStatus === 'Completed' && report.reassessmentCounts
-      ? `<p>Status: <strong>${escapeHtml(report.reassessmentStatus)}</strong> · Source: ${escapeHtml(report.observationLabel)}</p>
-         <p>Correct: <strong>${report.reassessmentCounts.correct}</strong> · Incorrect: <strong>${report.reassessmentCounts.incorrect}</strong> · Not observed: <strong>${report.reassessmentCounts.notObserved}</strong> · Incomplete: <strong>${report.reassessmentCounts.incomplete}</strong></p>`
-      : '<p><strong>Pending Reassessment</strong> — ยังไม่มีผลประเมินซ้ำ (ยังไม่มีการเปรียบเทียบผลรอบแรกและรอบซ้ำ)</p>';
-    const comparisonHtml = report.reassessmentStatus === 'Completed'
-      ? `<div class="report-section"><h4>6. Pre/Post Comparison — ${escapeHtml(report.observationLabel)}</h4><table class="report-table"><thead><tr><th>รายการ</th><th>Initial</th><th>Reassessment</th></tr></thead><tbody>${report.comparison.map((row, i) => `<tr><td>${i + 1}. ${escapeHtml(row.title)} <small>[${escapeHtml(row.id)}]</small></td><td>${escapeHtml(statusText(row.initial))}</td><td>${escapeHtml(statusText(row.reassessment))}</td></tr>`).join('')}</tbody></table></div>`
-      : '';
-    const limitSection = report.reassessmentStatus === 'Completed' ? '7' : '6';
-    const missingText = report.missingFields.length ? report.missingFields.join(', ') : 'ไม่มี';
-    return `
-      <div class="report-title"><div><h3>InhalerCoach — รายงานสรุปสำหรับเภสัชกร</h3><small>Case: ${escapeHtml(report.caseId)} · ${escapeHtml(report.deviceName)} · ${escapeHtml(report.entryModeLabel)}</small></div>${statusPill}</div>
-      <div class="report-section"><h4>1. Case Information</h4><p>โหมด: ${escapeHtml(report.mode)} · Entry mode: ${escapeHtml(report.entryModeLabel)}</p><p>Product: ${escapeHtml(report.productName)} · Manufacturer: ${escapeHtml(report.manufacturer)} · Model: ${escapeHtml(report.model)} · Subtype: ${escapeHtml(report.subtype)}</p><p>Pharmacist device check: ${escapeHtml(report.pharmacistVerified ? 'บันทึกการตรวจฉลากแล้ว (Demo)' : 'ยังไม่บันทึกการตรวจฉลาก')} · Missing metadata: ${escapeHtml(missingText)}</p></div>
-      <div class="report-section"><h4>2. Device and Reference Status</h4><p>Reference status: <span class="status-pill ${escapeHtml(report.referencePillClass)}">${escapeHtml(report.referenceStatus)}</span></p><p>${escapeHtml(report.referenceDetail)}</p><p>Title: ${escapeHtml(report.referenceTitle)} · Source: ${escapeHtml(report.referenceSource)} · Version: ${escapeHtml(report.referenceVersion)}</p><p>Checklist: ${escapeHtml(report.checklistSource)}</p></div>
-      <div class="report-section"><h4>3. Initial Assessment</h4><p>Source: ${escapeHtml(report.initialSource)}</p><p>Correct: <strong>${report.initialCounts.correct}</strong> · Incorrect: <strong>${report.initialCounts.incorrect}</strong> · Not observed: <strong>${report.initialCounts.notObserved}</strong> · Incomplete: <strong>${report.initialCounts.incomplete}</strong></p><table class="report-table"><thead><tr><th>รายการประเมิน</th><th>ผลรอบแรก</th></tr></thead><tbody>${initialRowsHtml}</tbody></table></div>
-      <div class="report-section"><h4>4. Coaching Summary</h4>${coachingHtml}</div>
-      <div class="report-section"><h4>5. Reassessment Status</h4>${reassessmentHtml}</div>
-      ${comparisonHtml}
-      <div class="report-section"><h4>${limitSection}. Report Limitations</h4><ul>${report.limitations.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`;
   }
 
   const api = {
     STATUS,
-    REFERENCE_STATUS,
     DEVICE_CONFIGS,
     DEMO_PRESETS,
-    escapeHtml,
-    normalizeObservedValue,
-    statusText,
     getDeviceConfig,
     countStatuses,
     createDemoCase,
-    evaluateReferenceStatus,
     validateResults,
-    validateDeviceChecklist,
     createCoachingPlan,
     compareResults,
-    computeWorkflowStates,
-    buildReportData,
-    formatReportText,
-    renderReportHtml
+    buildReportData
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

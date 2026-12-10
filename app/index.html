@@ -4,13 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123d39">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   <title>InhalerCoach Multi-Device | Educational Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=2.0.3">
-  <script src="./core.js?v=2.0.3" defer></script>
-  <script src="./app.js?v=2.0.3" defer></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./core.js" defer></script>
+  <script src="./app.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -58,7 +55,7 @@
         <article class="stat-card"><span>รายการประเมิน</span><strong id="statTotal">8</strong><small>Checklist items</small></article>
         <article class="stat-card stat-good"><span>ทำได้ถูกต้อง</span><strong id="statCorrect">0</strong><small>Correct</small></article>
         <article class="stat-card stat-warn"><span>ต้องทบทวน</span><strong id="statIncorrect">0</strong><small>Incorrect</small></article>
-        <article class="stat-card stat-muted"><span>ยังไม่ได้สังเกต</span><strong id="statNotObserved">0</strong><small>Not observed</small></article>
+        <article class="stat-card stat-muted"><span>ยังไม่ได้สังเกต</span><strong id="statNotObserved">8</strong><small>Not observed</small></article>
       </section>
 
       <div class="content-grid">
@@ -95,17 +92,16 @@
             <div class="verification-row">
               <label class="checkline"><input id="pharmacistVerified" type="checkbox"><span>เภสัชกรตรวจสอบตัวตนอุปกรณ์และข้อมูลจากฉลากแล้ว (Demo record)</span></label>
               <label class="checkline"><input id="referenceVerified" type="checkbox"><span>เภสัชกรตรวจสอบว่าเอกสารอ้างอิงตรงกับอุปกรณ์แล้ว (Demo record)</span></label>
-              <label class="checkline"><input id="referenceMismatch" type="checkbox"><span>พบความไม่ตรงกันของเอกสารอ้างอิงกับประเภท/รุ่นอุปกรณ์ (Reference Mismatch)</span></label>
             </div>
             <div class="status-summary" id="deviceSummary" aria-live="polite">
-              <div><small>ข้อมูลที่ผู้ใช้กรอก</small><p id="enteredSummary">ยังไม่ได้ระบุข้อมูลกรณีศึกษา (สามารถกรอกเองหรือโหลด Demo)</p></div>
+              <div><small>ข้อมูลที่ผู้ใช้กรอก</small><p id="enteredSummary">ยังไม่ได้โหลดกรณีศึกษา</p></div>
               <div><small>สถานะที่บันทึก</small><p><span class="status-pill neutral" id="deviceBadge">ยังไม่ระบุอุปกรณ์</span> <span class="status-pill warning" id="referenceStatusBadge">Reference Missing</span></p></div>
             </div>
             <div class="button-row">
               <button class="btn btn-primary" id="loadDemoBtn" type="button">✦ โหลด Use case ตัวอย่าง</button>
               <button class="btn btn-secondary" id="resetBtn" type="button">เริ่มกรณีศึกษาใหม่</button>
             </div>
-            <p class="field-help" id="deviceMessage" aria-live="polite">กรอกข้อมูลอุปกรณ์และบันทึกผลประเมินด้วยตนเอง หรือกดโหลด Demo เพื่อทดสอบ ระบบนี้ทำงานใน Educational Demo Mode เท่านั้น</p>
+            <p class="field-help" id="deviceMessage" aria-live="polite">เลือกอุปกรณ์และโหลด Demo เพื่อเริ่มทดสอบ ระบบนี้ทำงานใน Educational Demo Mode เท่านั้น</p>
           </section>
 
           <section class="panel" id="assessment">
@@ -113,7 +109,7 @@
               <div><p class="step-label">STEP 02 · TECHNIQUE ASSESSMENT</p><h2>แบบประเมินเทคนิคการใช้อุปกรณ์</h2><p class="muted" id="checklistSubtitle">Checklist แบบจำลองจะแตกต่างกันตามประเภทอุปกรณ์ที่เลือก</p></div>
               <span class="section-icon">☑</span>
             </div>
-            <div class="device-context" id="checklistBanner">เลือกประเภทอุปกรณ์แล้ว — สามารถกรอกผลสังเกตด้วยตนเอง หรือโหลด Use case ตัวอย่าง</div>
+            <div class="device-context" id="checklistBanner">ยังไม่ได้โหลด Use case — เลือกอุปกรณ์และกดโหลด Demo ก่อน</div>
             <div class="round-tabs" role="tablist" aria-label="รอบการประเมิน">
               <button class="round-tab active" id="initialTab" type="button" role="tab" aria-selected="true">รอบแรก (Initial)</button>
               <button class="round-tab" id="reassessmentTab" type="button" role="tab" aria-selected="false" disabled>ประเมินซ้ำ (Reassessment)</button>
@@ -129,7 +125,7 @@
               <div id="reassessmentChecklist" class="checklist-list"></div>
             </div>
             <div class="button-row assessment-actions">
-              <button class="btn btn-primary" id="analyzeInitialBtn" type="button">วิเคราะห์ผลรอบแรก</button>
+              <button class="btn btn-primary" id="analyzeInitialBtn" type="button" disabled>วิเคราะห์ผลรอบแรก</button>
               <button class="btn btn-primary hidden" id="analyzeReassessmentBtn" type="button">วิเคราะห์ผลประเมินซ้ำ</button>
             </div>
             <div id="assessmentFeedback" class="feedback" aria-live="polite"></div>
@@ -164,13 +160,11 @@
           <section class="panel workflow-panel">
             <div class="workflow-heading"><span class="section-icon">✧</span><div><strong>Agent Workflow</strong><small>ลำดับการทำงานของระบบ</small></div></div>
             <ol class="workflow-list" id="workflowList">
-              <li><span class="workflow-number">01</span><div><strong>Device Identification</strong><small id="wf1">Pending</small></div></li>
-              <li><span class="workflow-number">02</span><div><strong>Reference Matching</strong><small id="wf2">Pending</small></div></li>
-              <li><span class="workflow-number">03</span><div><strong>Checklist Preparation</strong><small id="wf3">Pending</small></div></li>
-              <li><span class="workflow-number">04</span><div><strong>Technique Assessment</strong><small id="wf4">Pending</small></div></li>
-              <li><span class="workflow-number">05</span><div><strong>Coaching</strong><small id="wf5">Pending</small></div></li>
-              <li><span class="workflow-number">06</span><div><strong>Reassessment</strong><small id="wf6">Pending</small></div></li>
-              <li><span class="workflow-number">07</span><div><strong>Report Generation</strong><small id="wf7">Pending</small></div></li>
+              <li><span class="workflow-number">01</span><div><strong>Device identification</strong><small id="wf1">Pending</small></div></li>
+              <li><span class="workflow-number">02</span><div><strong>Reference matching</strong><small id="wf2">Pending</small></div></li>
+              <li><span class="workflow-number">03</span><div><strong>Technique assessment</strong><small id="wf3">Pending</small></div></li>
+              <li><span class="workflow-number">04</span><div><strong>Coaching & teach-back</strong><small id="wf4">Pending</small></div></li>
+              <li><span class="workflow-number">05</span><div><strong>Report generation</strong><small id="wf5">Pending</small></div></li>
             </ol>
           </section>
           <section class="panel safety-panel">
